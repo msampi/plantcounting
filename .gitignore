@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+legacy/.venv-decompile/
+
+# Regenerable APK unpack / decompile outputs (keep APK + decompiled-py/)
+legacy/apk-extracted/
+legacy/jadx-out/
+legacy/private-extracted/

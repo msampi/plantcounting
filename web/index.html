@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantCensus Web PoC — Motor PDI (Port de APK v2.1)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">PC</div>
+      <div>
+        <h1>PlantCensus — Web PoC</h1>
+        <p>Port fiel del motor OpenCV/HSV de <code>PlantCensus-v2.1.apk</code> (<code>pdi.py</code>)</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <input id="videoFileInput" class="hidden-input" type="file" accept="video/*" />
+      <button id="btnUpload" class="primary">Subir video</button>
+      <button id="btnDemo">Probar video simulado</button>
+      <button id="btnExportTxt" disabled>Descargar reporte .txt</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <div class="card">
+        <div id="dropzone" class="dropzone">
+          <div id="placeholder" class="dropzone-placeholder">
+            <h2>Probá el detector sobre un video real</h2>
+            <p>
+              Arrastrá un video de surcos (<code>.mp4</code>, <code>.mov</code>, <code>.webm</code>)
+              o usá el generador simulado para verificar el conteo en vivo. Todo corre 100% local en tu navegador.
+            </p>
+            <div class="placeholder-buttons">
+              <button id="btnUploadCenter" class="primary">Elegir video desde disco</button>
+              <button id="btnDemoCenter">Correr demo simulada</button>
+            </div>
+          </div>
+
+          <div id="canvasesRow" class="canvases-row">
+            <div class="canvas-pane">
+              <canvas id="outputCanvas"></canvas>
+              <span class="pane-tag">Salida procesada (Overlay PDI)</span>
+            </div>
+            <div id="maskPane" class="canvas-pane">
+              <canvas id="maskCanvas"></canvas>
+              <span class="pane-tag">Máscara HSV binaria (lo que ve el motor)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport" style="margin-top: 12px;">
+          <button id="btnPlayPause" disabled>▶ Reproducir</button>
+          <button id="btnStepFrame" disabled title="Avanzar un frame (pausado)">+1 Frame</button>
+          <button id="btnResetCount" class="danger" disabled>Reiniciar conteo</button>
+          <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" disabled />
+          <span id="timeReadout" class="time-readout">00:00 / 00:00</span>
+          <select id="playbackSpeed" style="width: auto;" title="Velocidad de reproducción">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+        </div>
+
+        <div class="status-bar" style="margin-top: 10px;">
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#facc15;"></span>Planta detectada (antes de línea)</span>
+            <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Contada / cruzando línea</span>
+            <span class="legend-item"><span class="swatch" style="background:#fb923c;"></span>Contornos (Calibrar)</span>
+          </div>
+          <span id="perfStats">Sin fuente activa</span>
+        </div>
+      </div>
+
+      <div class="hint-box">
+        <strong>Flujo igual a la app original:</strong>
+        1) Cargá tu video y dejalo en <strong>Modo Calibrar</strong> para alinear las 2 barras verticales rojas con los 2 surcos y ajustar el tamaño mínimo de planta (<em>Ajustar Tamaño</em>).
+        2) Pasá a <strong>Modo Contar</strong> y reproducí el video (si el cultivo se mueve de abajo hacia arriba, cambiá la dirección en Configuración).
+        3) Activá <em>Mostrar máscara HSV</em> si querés ver exactamente qué píxeles verdes está segmentando el algoritmo.
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="mode-tabs">
+          <button id="tabCalibrar" class="mode-tab active">1. Calibrar</button>
+          <button id="tabContar" class="mode-tab">2. Contar</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric highlight">
+            <span class="metric-label">Plantas Contadas</span>
+            <span id="valCountTotal" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Metros recorridos</div>
+            <div id="valTotalM" class="metric-value">0.00 m</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Plantas / ha</div>
+            <div id="valPerHa" class="metric-value">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Plantas / m²</div>
+            <div id="valPerM2" class="metric-value">0.0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Plantas / Acre</div>
+            <div id="valPerAcre" class="metric-value">0</div>
+          </div>
+        </div>
+
+        <div class="status-bar" style="margin-bottom: 4px;">
+          <span id="valBlobs">Blobs activos: 0</span>
+          <span id="valScale">Escala: —</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Calibración (controles APK)</h3>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="sliderDistBarras">Ajustar Distancia (barras surco)</label>
+            <span id="lblDistBarras" class="val">50%</span>
+          </div>
+          <input id="sliderDistBarras" type="range" min="0.05" max="0.95" step="0.01" value="0.50" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="sliderAreaBlob">Ajustar Tamaño (anchoMin)</label>
+            <span id="lblAreaBlob" class="val">1.00 (30 px)</span>
+          </div>
+          <input id="sliderAreaBlob" type="range" min="0.25" max="3.0" step="0.05" value="1.0" />
+        </div>
+
+        <div class="grid-2 control-group">
+          <div>
+            <div class="control-row"><label for="inputDistSurco">Surcos (cm)</label></div>
+            <input id="inputDistSurco" type="number" min="10" max="200" value="53" />
+          </div>
+          <div>
+            <div class="control-row"><label for="inputCantSurcos">Surcos visibles</label></div>
+            <input id="inputCantSurcos" type="number" min="1" max="6" value="2" />
+          </div>
+        </div>
+
+        <div class="grid-2 control-group">
+          <div>
+            <div class="control-row"><label for="selectRotation">Rotar video</label></div>
+            <select id="selectRotation">
+              <option value="0" selected>0° (original)</option>
+              <option value="90">90° horario</option>
+              <option value="180">180°</option>
+              <option value="270">270° horario</option>
+            </select>
+          </div>
+          <div>
+            <div class="control-row"><label for="selectDirection">Sentido de avance</label></div>
+            <select id="selectDirection">
+              <option value="down" selected>Arriba → Abajo (APK)</option>
+              <option value="up">Abajo → Arriba</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control-group" style="margin-top: 10px;">
+          <label class="checkbox-row">
+            <input id="chkShowMask" type="checkbox" />
+            <span>Mostrar máscara binaria HSV lado a lado</span>
+          </label>
+        </div>
+
+        <details>
+          <summary>Ajuste avanzado HSV y tracking (opcional)</summary>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderLowH">Hue mínimo verde (Contar)</label>
+              <span id="lblLowH" class="val">40</span>
+            </div>
+            <input id="sliderLowH" type="range" min="10" max="75" step="1" value="40" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderHighH">Hue máximo verde</label>
+              <span id="lblHighH" class="val">80</span>
+            </div>
+            <input id="sliderHighH" type="range" min="45" max="120" step="1" value="80" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderLowS">Saturación mínima (S)</label>
+              <span id="lblLowS" class="val">50</span>
+            </div>
+            <input id="sliderLowS" type="range" min="0" max="200" step="1" value="50" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderLowV">Brillo mínimo (V)</label>
+              <span id="lblLowV" class="val">50</span>
+            </div>
+            <input id="sliderLowV" type="range" min="0" max="200" step="1" value="50" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderAltura">Posición línea de conteo (Y)</label>
+              <span id="lblAltura" class="val">75%</span>
+            </div>
+            <input id="sliderAltura" type="range" min="0.2" max="0.9" step="0.01" value="0.75" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="sliderMinDist">Distancia máx. tracking (px)</label>
+              <span id="lblMinDist" class="val">100 px</span>
+            </div>
+            <input id="sliderMinDist" type="range" min="25" max="220" step="5" value="100" />
+          </div>
+
+          <button id="btnRestoreDefaults" style="width: 100%; margin-top: 6px;">
+            Restaurar valores originales APK
+          </button>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <video id="sourceVideo" playsinline muted style="display:none;"></video>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
