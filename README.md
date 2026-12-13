@@ -11,6 +11,8 @@ npm start
 
 Open http://localhost:8080
 
+Optional demo clips: place files under `web/src/videos/` (that folder is gitignored).
+
 ```bash
 npm test
 ```

@@ -6,3 +6,6 @@ legacy/.venv-decompile/
 legacy/apk-extracted/
 legacy/jadx-out/
 legacy/private-extracted/
+
+# Local sample / test videos (not versioned)
+web/src/videos/
