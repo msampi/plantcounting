@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
   Linking,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -42,6 +43,7 @@ declare const global: {
 
 const PROC_WIDTH = PDI_LEGACY_CONSTANTS.PROCESS_WIDTH;
 const PROC_HEIGHT = PDI_LEGACY_CONSTANTS.PROCESS_HEIGHT;
+const IS_IOS = Platform.OS === 'ios';
 
 const ROTATION_OPTIONS: DebugSettings['rotationOverride'][] = [
   'auto',
@@ -110,8 +112,9 @@ export function ProcessScreen({
 }: ProcessScreenProps) {
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back');
-  // Prefer a fast 640x480 @ 30fps video format matching legacy AndroidCam resolution
+  // Lock 4:3 aspect ratio matching 480x640 processing buffer so Camera preview & SVG overlay align 1:1
   const format = useCameraFormat(device, [
+    { videoAspectRatio: 4 / 3 },
     { videoResolution: { width: 640, height: 480 } },
     { fps: 30 },
   ]);
@@ -207,7 +210,7 @@ export function ProcessScreen({
       const fps = prev > 0 && now > prev ? Math.round(1000 / (now - prev)) : 0;
       lastFrameTsSV.value = now;
 
-      const rotation = getUprightRotation(frame.orientation, rotOverrideSV.value);
+      const rotation = getUprightRotation(frame.orientation, rotOverrideSV.value, IS_IOS);
       const swapsAxes = rotation === '90deg' || rotation === '270deg';
 
       // vision-camera-resize-plugin scales BEFORE rotating, so pass 640x480 when rotating 90/270
@@ -255,6 +258,7 @@ export function ProcessScreen({
         global.__pcTracker,
         fps,
       );
+      result.debugFrameInfo = `${frame.width}x${frame.height} ${frame.orientation} -> ${rotation}`;
 
       // Throttle JS overlay updates to ~18fps while OpenCV tracks every single frame
       if (now - lastUiPushTsSV.value >= 55) {
@@ -359,9 +363,12 @@ export function ProcessScreen({
             <Text style={styles.debugRowText}>
               {`anchoMin=${overlay.anchoMin}px | surco=${overlay.distEntreSurcosPX}px (${distEntreSurcosCM}cm)`}
             </Text>
+            {overlay.debugFrameInfo ? (
+              <Text style={styles.debugRowText}>{`Frame: ${overlay.debugFrameInfo}`}</Text>
+            ) : null}
 
             <View style={styles.debugInlineRow}>
-              <Text style={styles.debugLabel}>{`H_min Contar: ${debugSettings.lowHCount}`}</Text>
+              <Text style={styles.debugLabel}>{`H_min Verde: ${debugSettings.lowHCount}`}</Text>
               <Slider
                 style={styles.debugSlider}
                 minimumValue={15}
@@ -371,9 +378,14 @@ export function ProcessScreen({
                 minimumTrackTintColor={COLORS.primary}
                 maximumTrackTintColor="#FFFFFF"
                 thumbTintColor={COLORS.primary}
-                onValueChange={(v) =>
-                  onChangeDebugSettings({ ...debugSettings, lowHCount: Math.round(v) })
-                }
+                onValueChange={(v) => {
+                  const val = Math.round(v);
+                  onChangeDebugSettings({
+                    ...debugSettings,
+                    lowHCalibrate: val,
+                    lowHCount: val,
+                  });
+                }}
               />
             </View>
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import Svg, { Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { COLORS } from '../theme/colors';
 import type { FrameOverlayState } from '../types/app';
 
@@ -32,10 +32,11 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
       >
         {/* Orange detected contours (cv2.drawContours BGR (80, 160, 240)) */}
         {overlay.contours.map((c, idx) => (
-          <Polyline
+          <Polygon
             key={idx}
             points={c.points}
-            fill="none"
+            fill={COLORS.calibrationContour}
+            fillOpacity={0.18}
             stroke={COLORS.calibrationContour}
             strokeWidth={2}
           />
@@ -99,19 +100,33 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
       preserveAspectRatio="xMidYMid slice"
       pointerEvents="none"
     >
-      {/* Detected plant bounding boxes: yellow above line, red once crossed */}
-      {overlay.boxes.map((b, idx) => (
-        <Rect
-          key={idx}
-          x={b.x}
-          y={b.y}
-          width={b.w}
-          height={b.h}
-          fill="none"
-          stroke={b.status === 'counted' ? COLORS.boxCounted : COLORS.boxPending}
-          strokeWidth={2}
-        />
-      ))}
+      {/* Detected plant organic contours: yellow above line, red once crossed */}
+      {overlay.contours.length > 0
+        ? overlay.contours.map((c, idx) => {
+            const color = c.status === 'counted' ? COLORS.boxCounted : COLORS.boxPending;
+            return (
+              <Polygon
+                key={idx}
+                points={c.points}
+                fill={color}
+                fillOpacity={c.status === 'counted' ? 0.22 : 0.16}
+                stroke={color}
+                strokeWidth={2.5}
+              />
+            );
+          })
+        : overlay.boxes.map((b, idx) => (
+            <Rect
+              key={idx}
+              x={b.x}
+              y={b.y}
+              width={b.w}
+              height={b.h}
+              fill="none"
+              stroke={b.status === 'counted' ? COLORS.boxCounted : COLORS.boxPending}
+              strokeWidth={2}
+            />
+          ))}
 
       {/* Vertical red bars at yLine */}
       <Line

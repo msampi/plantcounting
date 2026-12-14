@@ -2,6 +2,8 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import type { GpsCoords } from '../types/app';
 
+let lastKnownCoords: GpsCoords | null = null;
+
 export async function requestLocationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     const granted = await PermissionsAndroid.requestMultiple([
@@ -16,36 +18,51 @@ export async function requestLocationPermission(): Promise<boolean> {
     );
   }
 
-  return new Promise<boolean>((resolve) => {
-    Geolocation.requestAuthorization(
-      () => resolve(true),
-      () => resolve(false),
-    );
-  });
+  // On iOS, calling Geolocation.requestAuthorization() a second time hangs forever
+  // in RNCGeolocation.mm when permission is already granted (CoreLocation does not
+  // re-fire didChangeAuthorization). Geolocation.getCurrentPosition() automatically
+  // triggers the iOS permission prompt on first use and resolves cleanly on every call.
+  return true;
 }
 
-export async function getCurrentLocation(timeoutMs = 8000): Promise<GpsCoords> {
+export async function getCurrentLocation(timeoutMs = 5000): Promise<GpsCoords> {
   const hasPermission = await requestLocationPermission();
   if (!hasPermission) {
-    return { lat: 0, lon: 0, available: false };
+    return lastKnownCoords ?? { lat: 0, lon: 0, available: false };
   }
 
   return new Promise<GpsCoords>((resolve) => {
+    let settled = false;
+    const finish = (coords: GpsCoords) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(guardTimer);
+      if (coords.available) {
+        lastKnownCoords = coords;
+      }
+      resolve(coords);
+    };
+
+    // Hard JS timeout guard so the "Localizando...!" modal can NEVER hang even offline
+    const guardTimer = setTimeout(() => {
+      finish(lastKnownCoords ?? { lat: 0, lon: 0, available: false });
+    }, timeoutMs + 500);
+
     Geolocation.getCurrentPosition(
       (pos) => {
-        resolve({
+        finish({
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
           available: true,
         });
       },
       () => {
-        resolve({ lat: 0, lon: 0, available: false });
+        finish(lastKnownCoords ?? { lat: 0, lon: 0, available: false });
       },
       {
         enableHighAccuracy: true,
         timeout: timeoutMs,
-        maximumAge: 15000,
+        maximumAge: 60000,
       },
     );
   });

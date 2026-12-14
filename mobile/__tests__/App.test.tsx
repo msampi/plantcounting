@@ -46,6 +46,7 @@ jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: 'Svg',
   Line: 'Line',
+  Polygon: 'Polygon',
   Polyline: 'Polyline',
   Rect: 'Rect',
   Text: 'SvgText',

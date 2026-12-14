@@ -40,8 +40,10 @@ export interface BoundingBox {
 }
 
 export interface ContourPolyline {
-  /** SVG polyline points string "x1,y1 x2,y2 ..." in processing coords (480x640) */
+  /** SVG polygon points string "x1,y1 x2,y2 ..." in processing coords (480x640) */
   points: string;
+  /** Crossing status in counting mode ('pending' = above yLine, 'counted' = crossed) */
+  status?: 'pending' | 'counted';
 }
 
 export interface CountMetrics {
@@ -66,6 +68,8 @@ export interface FrameOverlayState {
   contours: ContourPolyline[];
   metrics: CountMetrics;
   fps: number;
+  /** Debug telemetry for orientation / resolution verification */
+  debugFrameInfo?: string;
   /** Optional base64 mask preview when debug toggle is active */
   maskBase64?: string;
 }
@@ -106,8 +110,8 @@ export const DEFAULT_CALIBRATION: CalibrationValues = {
 export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
   enabled: false,
   showMask: false,
-  lowHCount: 40,
-  lowHCalibrate: 20,
+  lowHCount: 25,
+  lowHCalibrate: 25,
   highH: 80,
   lowS: 50,
   lowV: 50,

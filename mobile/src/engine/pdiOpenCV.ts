@@ -203,11 +203,39 @@ export function processRgbFrameWithOpenCV(
     );
 
     const rawBoxes: RawBox[] = [];
+    const countContours: ContourPolyline[] = [];
     const nFinal = finalContours.length;
+    const maxDrawContours = nFinal < 60 ? nFinal : 60;
     for (let i = 0; i < nFinal; i++) {
       const c = finalContours.get(i);
       const rect = OpenCV.boundingRect(c);
       rawBoxes.push([rect.x, rect.y, rect.width, rect.height]);
+      const cy = Math.trunc(rect.y + rect.height / 2);
+
+      if (i < maxDrawContours) {
+        const pts = c.getAll();
+        const step = pts.length > 40 ? Math.ceil(pts.length / 40) : 1;
+        let poly = '';
+        for (let p = 0; p < pts.length; p += step) {
+          const pt = pts[p];
+          poly += `${pt.x},${pt.y} `;
+          pt.release();
+        }
+        if (step > 1) {
+          for (let p = 0; p < pts.length; p++) {
+            if (p % step !== 0) {
+              pts[p].release();
+            }
+          }
+        }
+        if (poly.length > 0) {
+          countContours.push({
+            points: poly.trim(),
+            status: cy >= geom.yLine ? 'counted' : 'pending',
+          });
+        }
+      }
+
       rect.release();
       c.release();
     }
@@ -226,7 +254,7 @@ export function processRgbFrameWithOpenCV(
       anchoMin: geom.anchoMin,
       distEntreSurcosPX: geom.distEntreSurcosPX,
       boxes,
-      contours: [],
+      contours: countContours,
       metrics: {
         countTotal: trackerState.countTotal,
         totalM: trackerState.totalM,
@@ -257,11 +285,26 @@ export function processRgbFrameWithOpenCV(
 export function getUprightRotation(
   frameOrientation: string,
   override: 'auto' | '0deg' | '90deg' | '180deg' | '270deg',
+  isIOS: boolean,
 ): '0deg' | '90deg' | '180deg' | '270deg' {
   'worklet';
   if (override !== 'auto') {
     return override;
   }
+  if (isIOS) {
+    // On iOS back camera, AVCaptureVideoDataOutput defaults to landscape-right (needs 90deg CW)
+    switch (frameOrientation) {
+      case 'landscape-right':
+        return '90deg';
+      case 'landscape-left':
+        return '270deg';
+      case 'portrait-upside-down':
+        return '180deg';
+      default:
+        return '0deg';
+    }
+  }
+  // On Android back camera, sensorRotationDegrees=90 maps to landscape-left (needs 90deg CW)
   switch (frameOrientation) {
     case 'landscape-left':
       return '90deg';
