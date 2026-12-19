@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   group: {
     marginTop: 16,
     marginBottom: 8,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.textSecondary,
   },
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: '#3D4F44',
     marginBottom: 4,
@@ -356,13 +356,13 @@ const styles = StyleSheet.create({
     color: '#8B998F',
   },
   input: {
-    height: 46,
+    height: 48,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
-    fontSize: 15,
+    fontSize: 17,
     color: COLORS.textPrimary,
   },
   inputFocused: {
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   helperText: {
-    fontSize: 11,
+    fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 4,
   },
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   },
   selectBtn: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 56,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
@@ -402,13 +402,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   selectKicker: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '500',
     color: COLORS.textSecondary,
   },
   selectValue: {
     marginTop: 1,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '600',
     color: COLORS.textPrimary,
   },
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     color: COLORS.onPrimary,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
   },
   actionBtnQuietText: {
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   },
   actionBtnLineText: {
     color: COLORS.disabledText,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
   },
 });

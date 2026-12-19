@@ -100,15 +100,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '600',
     letterSpacing: -0.2,
     color: COLORS.textPrimary,
   },
   message: {
-    fontSize: 14,
+    fontSize: 16,
     color: '#3D4F44',
-    lineHeight: 20,
+    lineHeight: 22,
     marginTop: 8,
   },
   stats: {
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
     letterSpacing: -0.3,
     color: COLORS.textPrimary,
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     marginTop: 2,
-    fontSize: 10,
+    fontSize: 12,
     color: COLORS.textSecondary,
     textAlign: 'center',
   },
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   btnText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
   },
   quietText: {

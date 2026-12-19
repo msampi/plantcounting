@@ -133,13 +133,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   appTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.2,
     color: COLORS.textPrimary,
   },
   email: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: COLORS.textSecondary,
   },
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     marginRight: 18,
   },
   iconGlyph: {
-    fontSize: 18,
+    fontSize: 20,
     color: COLORS.textSecondary,
     fontWeight: '700',
   },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
-    fontSize: 14,
+    fontSize: 16,
   },
   langIcon: {
     width: 26,
@@ -190,12 +190,12 @@ const styles = StyleSheet.create({
   },
   itemText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '500',
     color: COLORS.textPrimary,
   },
   langMeta: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.primary,
   },

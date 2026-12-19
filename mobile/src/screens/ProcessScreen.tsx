@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   },
   idleTitle: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '600',
     letterSpacing: -0.2,
     textAlign: 'center',
@@ -644,8 +644,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
     maxWidth: 230,
     color: 'rgba(255,255,255,0.78)',
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 20,
     textAlign: 'center',
   },
   gpsChip: {
@@ -662,14 +662,14 @@ const styles = StyleSheet.create({
   },
   gpsKicker: {
     color: 'rgba(255,255,255,0.72)',
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '600',
     letterSpacing: 1.2,
   },
   gpsCoord: {
     color: '#FFFFFF',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 18,
     fontVariant: ['tabular-nums'],
   },
   countAnchor: {
@@ -692,14 +692,14 @@ const styles = StyleSheet.create({
   },
   countValue: {
     color: '#FFFFFF',
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '600',
     letterSpacing: -0.6,
     fontVariant: ['tabular-nums'],
   },
   countLabel: {
     color: 'rgba(255,255,255,0.86)',
-    fontSize: 12,
+    fontSize: 14,
   },
   debugPill: {
     position: 'absolute',
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   },
   debugPillText: {
     color: 'rgba(255,255,255,0.9)',
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     letterSpacing: 0.4,
   },
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
   },
   debugRowText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   debugInlineRow: {
@@ -739,8 +739,8 @@ const styles = StyleSheet.create({
   },
   debugLabel: {
     color: '#FFFFFF',
-    fontSize: 12,
-    width: 110,
+    fontSize: 14,
+    width: 124,
   },
   debugSlider: {
     flex: 1,
@@ -761,7 +761,7 @@ const styles = StyleSheet.create({
   },
   debugChipText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
   },
   permissionBox: {
@@ -773,7 +773,7 @@ const styles = StyleSheet.create({
   },
   permissionText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -785,12 +785,13 @@ const styles = StyleSheet.create({
   },
   permissionBtnText: {
     color: COLORS.onPrimary,
+    fontSize: 16,
     fontWeight: '700',
   },
   settingsLink: {
     color: '#FFFFFF',
     textDecorationLine: 'underline',
-    fontSize: 13,
+    fontSize: 15,
   },
   controlsArea: {
     marginTop: -18,
@@ -816,12 +817,12 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   sliderLabel: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '500',
     color: '#24362B',
   },
   sliderValue: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: COLORS.greenInk,
     fontVariant: ['tabular-nums'],
@@ -849,10 +850,10 @@ const styles = StyleSheet.create({
   },
   quietBtnText: {
     color: COLORS.greenInk,
-    fontSize: 13.5,
+    fontSize: 15.5,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 17,
+    lineHeight: 19,
   },
   primaryBtn: {
     flex: 1,
@@ -868,10 +869,10 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: COLORS.onPrimary,
-    fontSize: 13.5,
+    fontSize: 15.5,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 17,
+    lineHeight: 19,
   },
   primaryBtnTextDisabled: {
     color: COLORS.disabledText,

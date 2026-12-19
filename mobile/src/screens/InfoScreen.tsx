@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
   },
   body: {
     marginTop: 12,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 24,
     color: '#3D4F44',
     textAlign: 'center',
   },

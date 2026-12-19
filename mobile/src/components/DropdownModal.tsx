@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
   },
   title: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: COLORS.textSecondary,
     textAlign: 'center',
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   optionLabel: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '500',
     color: COLORS.textPrimary,
   },
