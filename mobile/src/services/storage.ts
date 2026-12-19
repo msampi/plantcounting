@@ -45,6 +45,10 @@ export async function loadSavedCalibration(): Promise<CalibrationValues> {
         typeof parsed.distanceSlider === 'number'
           ? parsed.distanceSlider
           : DEFAULT_CALIBRATION.distanceSlider,
+      readingAreaSlider:
+        typeof parsed.readingAreaSlider === 'number'
+          ? Math.min(100, Math.max(10, Math.round(parsed.readingAreaSlider)))
+          : DEFAULT_CALIBRATION.readingAreaSlider,
       sizeSlider:
         typeof parsed.sizeSlider === 'number' ? parsed.sizeSlider : DEFAULT_CALIBRATION.sizeSlider,
     };

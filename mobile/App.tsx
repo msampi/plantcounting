@@ -187,6 +187,23 @@ export default function App() {
   const distEntreSurcosCM =
     Number.isFinite(parsedFurrowCm) && parsedFurrowCm > 0 ? parsedFurrowCm : 53;
 
+  const densityValue =
+    profile.unidades === 'acres'
+      ? lastMetrics.densidadAcre
+      : profile.unidades === 'sqMeters'
+        ? lastMetrics.densidadM2
+        : lastMetrics.cantidadTotalXHect;
+
+  const densityStatLabel =
+    profile.unidades === 'acres'
+      ? strings.dialogs.statPerAcre
+      : profile.unidades === 'sqMeters'
+        ? strings.dialogs.statPerM2
+        : strings.dialogs.statPerHa;
+
+  const formatStat = (val: number) =>
+    Math.round(val).toLocaleString(language === 'es' ? 'es-AR' : 'en-US');
+
   const unitSummaryText =
     profile.unidades === 'acres'
       ? strings.dialogs.unitPerAcre(lastMetrics.densidadAcre)
@@ -237,6 +254,7 @@ export default function App() {
       <NavigationDrawer
         visible={drawerOpen}
         currentScreen={currentScreen}
+        language={language}
         strings={strings}
         onSelect={handleDrawerSelect}
         onClose={() => setDrawerOpen(false)}
@@ -260,14 +278,15 @@ export default function App() {
       <LegacyDialog
         visible={dialog.type === 'confirmReport'}
         title={strings.dialogs.makeReportTitle}
-        message={
+        message={dialog.type === 'confirmReport' ? strings.dialogs.countedLead(unitSummaryText) : ''}
+        stats={
           dialog.type === 'confirmReport'
-            ? strings.dialogs.makeReportBody(
-                unitSummaryText,
-                lastMetrics.totalM ?? 0,
-                lastMetrics.countTotal ?? 0,
-              )
-            : ''
+            ? [
+                { value: formatStat(densityValue), label: densityStatLabel },
+                { value: (lastMetrics.totalM ?? 0).toFixed(2), label: strings.dialogs.statMeters },
+                { value: formatStat(lastMetrics.countTotal ?? 0), label: strings.dialogs.statPlants },
+              ]
+            : undefined
         }
         actions={[
           { label: strings.dialogs.cancel, onPress: () => setDialog({ type: 'none' }) },

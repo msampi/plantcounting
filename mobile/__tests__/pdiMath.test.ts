@@ -1,92 +1,173 @@
 import {
   computeCalibrationGeometry,
-  computeFinalMetrics,
   createTrackerState,
-  nonMaxSuppressionFast,
-  resetTrackerState,
+  isCentroidInReadingArea,
+  passesPlantSizeFilter,
   stepTripwireTracker,
+  type RawBox,
 } from '../src/engine/pdiMath';
 
-describe('pdiMath - exact legacy PDI parity', () => {
-  test('computeCalibrationGeometry matches legacy pdi.pyc formulas', () => {
-    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53);
+describe('Reading area corridors & plant size filter (pdiMath)', () => {
+  test('computes symmetric non-overlapping corridors and size thresholds', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
 
     expect(geom.xCentro).toBe(240);
-    expect(geom.yCentro).toBe(320);
-    // xBarritas = int(240 * 0.5) = 120
     expect(geom.xBarritas).toBe(120);
-    // distEntreSurcosPX = 2 * 120 = 240
-    expect(geom.distEntreSurcosPX).toBe(240);
-    // anchoMin = int((40 * (1.0 + 0.5)) / 2) = 30
+    expect(geom.corridorHalfWidth).toBe(72);
+    expect(geom.leftCorridorMinX).toBe(48);
+    expect(geom.leftCorridorMaxX).toBe(192);
+    expect(geom.rightCorridorMinX).toBe(288);
+    expect(geom.rightCorridorMaxX).toBe(432);
+    expect(geom.anchoROImean).toBe(60);
     expect(geom.anchoMin).toBe(30);
-    // escalaPXaM = 53 / 240 / 100
-    expect(geom.escalaPXaM).toBeCloseTo(53 / 240 / 100, 6);
-    // yLine = int(640 * 0.75) = 480
-    expect(geom.yLine).toBe(480);
+    expect(geom.areaMin).toBe(225);
   });
 
-  test('nonMaxSuppressionFast suppresses strongly overlapping boxes and keeps disjoint ones', () => {
-    const boxes: [number, number, number, number][] = [
-      [10, 10, 50, 50],
-      [11, 11, 49, 49], // >90% overlap
-      [200, 200, 40, 40], // disjoint
+  test('clamps corridors within frame bounds when furrows are near edges', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.85, 1.0, 53, 0.6);
+
+    expect(geom.leftCorridorMinX).toBe(0);
+    expect(geom.leftCorridorMaxX).toBeLessThanOrEqual(geom.xCentro);
+    expect(geom.rightCorridorMinX).toBeGreaterThanOrEqual(geom.xCentro);
+    expect(geom.rightCorridorMaxX).toBe(480);
+  });
+
+  test('covers full width without overlap at 100% reading area when distanceSlider is 50', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 1.0);
+
+    expect(geom.leftCorridorMinX).toBe(0);
+    expect(geom.leftCorridorMaxX).toBe(240);
+    expect(geom.rightCorridorMinX).toBe(240);
+    expect(geom.rightCorridorMaxX).toBe(480);
+  });
+
+  test('passesPlantSizeFilter is orientation-independent, rejects thin noise, and has no upper cap', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+
+    // Vertically-oriented narrow seedling (w=18 < anchoMin=30, but h=36 >= 30 and solid area)
+    expect(passesPlantSizeFilter(18, 36, 380, geom)).toBe(true);
+    // Horizontally-oriented seedling
+    expect(passesPlantSizeFilter(36, 18, 380, geom)).toBe(true);
+    // Large plant wider than legacy 4 * anchoMin (120px) must NOT disappear
+    expect(passesPlantSizeFilter(160, 90, 8000, geom)).toBe(true);
+    // Thin noise sliver (long enough in 1 axis, too small area)
+    expect(passesPlantSizeFilter(34, 4, 90, geom)).toBe(false);
+    // Tiny speck below anchoMin in both axes
+    expect(passesPlantSizeFilter(15, 15, 225, geom)).toBe(false);
+  });
+
+  test('accepts furrow plants (including protruding leaves) and rejects inter-row weeds', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+
+    // Plant centered on left furrow whose leaves extend well past leftCorridorMaxX (192)
+    const protrudingPlant: RawBox = [100, 300, 120, 40]; // cx = 160 (inside [48..192])
+    expect(isCentroidInReadingArea(Math.trunc(protrudingPlant[0] + protrudingPlant[2] / 2), geom)).toBe(true);
+
+    // Green weed in the middle of the inter-row (cx = 240)
+    expect(isCentroidInReadingArea(240, geom)).toBe(false);
+    // Neighboring 3rd/4th furrow leaves on far edges
+    expect(isCentroidInReadingArea(20, geom)).toBe(false);
+    expect(isCentroidInReadingArea(460, geom)).toBe(false);
+  });
+});
+
+describe('Persistent 1-to-1 tripwire tracker (pdiMath)', () => {
+  test('ignores inter-row weed crossing yLine and counts protruding furrow plant intact', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+
+    const frame1: RawBox[] = [
+      [110, 440, 110, 36], // cx = 165 (in left corridor), x2 = 220 (sticks out past 192), cy = 458
+      [220, 440, 40, 36], // cx = 240 (center weed), cy = 458
     ];
-    const kept = nonMaxSuppressionFast(boxes, 0.9);
-    expect(kept).toHaveLength(2);
-    expect(kept).toContainEqual([200, 200, 40, 40]);
+    const boxes1 = stepTripwireTracker(state, frame1, geom, 53);
+    expect(boxes1).toHaveLength(1);
+    expect(boxes1[0]).toEqual({ x: 110, y: 440, w: 110, h: 36, status: 'pending' });
+    expect(state.countTotal).toBe(0);
+
+    const frame2: RawBox[] = [
+      [110, 470, 110, 36], // cx = 165, cy = 488 >= 480
+      [220, 470, 40, 36], // cx = 240 (ignored weed)
+    ];
+    const boxes2 = stepTripwireTracker(state, frame2, geom, 53);
+    expect(boxes2).toHaveLength(1);
+    expect(boxes2[0]).toEqual({ x: 110, y: 470, w: 110, h: 36, status: 'counted' });
+    expect(state.countTotal).toBe(1);
   });
 
-  test('computeFinalMetrics matches legacy CalculoFinal', () => {
-    const m = computeFinalMetrics(100, 10, 50);
-    expect(m.cantidadTotalXHect).toBeCloseTo(100000, 4);
-    expect(m.densidadM2).toBeCloseTo(10, 4);
-    expect(m.densidadAcre).toBeCloseTo(100000 / 2.47105, 2);
+  test('never double-counts a plant jittering back and forth across yLine', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
 
-    const zero = computeFinalMetrics(0, 0, 53);
-    expect(zero.cantidadTotalXHect).toBe(0);
-    expect(zero.densidadM2).toBe(0);
-    expect(zero.densidadAcre).toBe(0);
+    // Frame 1: above yLine (cy = 472)
+    stepTripwireTracker(state, [[100, 452, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(0);
+
+    // Frame 2: crosses yLine (cy = 482 >= 480) -> counts 1
+    stepTripwireTracker(state, [[100, 462, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(1);
+
+    // Frame 3: hand jitter bounces centroid back above yLine (cy = 476 < 480)
+    const boxesJitter = stepTripwireTracker(state, [[100, 456, 40, 40]], geom, 53);
+    expect(boxesJitter[0].status).toBe('counted');
+    expect(state.countTotal).toBe(1);
+
+    // Frame 4: crosses yLine again (cy = 486 >= 480) -> must stay 1
+    stepTripwireTracker(state, [[100, 466, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(1);
   });
 
-  test('stepTripwireTracker counts plant crossing yLine and accumulates distance', () => {
-    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53);
-    const tracker = createTrackerState();
-    const factorPersp = 1 - (0.3 * geom.distEntreSurcosPX) / geom.width;
+  test('never double-counts when a single plant splits into 2 blobs right at yLine', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
 
-    // Frame 1: initialize with 1 plant above yLine (center y = 460 -> distBlob = 20)
-    const frame1 = stepTripwireTracker(tracker, [[100, 450, 20, 20]], geom, 53);
-    expect(tracker.doInitialize).toBe(false);
-    expect(tracker.countTotal).toBe(0);
-    expect(frame1).toHaveLength(1);
-    expect(frame1[0].status).toBe('pending');
-    expect(tracker.totalM).toBeCloseTo((20 * geom.escalaPXaM) / factorPersp, 6);
+    // Frame 1: 1 plant above yLine (cx = 120, cy = 465)
+    stepTripwireTracker(state, [[100, 445, 40, 40]], geom, 53);
 
-    // Frame 2: first plant moves downward across yLine = 480 (cy=490) + second plant above yLine (cy=430)
-    const frame2 = stepTripwireTracker(
-      tracker,
+    // Frame 2: splits into 2 contours below yLine; 1-to-1 match counts only once,
+    // and the newly spawned fragment below yLine starts already marked as counted
+    stepTripwireTracker(
+      state,
       [
-        [100, 480, 20, 20],
-        [100, 420, 20, 20],
+        [95, 470, 30, 30], // cx = 110, cy = 485
+        [120, 472, 30, 30], // cx = 135, cy = 487
       ],
       geom,
       53,
     );
-    // cantPlantas = int(20 / (3.5 * 30)) + 1 = 1
-    expect(tracker.countTotal).toBe(1);
-    // totalM = initial 20px + nextBlob 50px = 70px scaled
-    expect(tracker.totalM).toBeCloseTo((70 * geom.escalaPXaM) / factorPersp, 6);
-    expect(tracker.cantidadTotalXHect).toBeGreaterThan(0);
-    expect(frame2.some((b) => b.status === 'counted')).toBe(true);
+    expect(state.countTotal).toBe(1);
+  });
 
-    // Frame 3: counted plant stays below yLine (cy=510) -> should NOT double-count
-    stepTripwireTracker(tracker, [[100, 500, 20, 20]], geom, 53);
-    expect(tracker.countTotal).toBe(1);
+  test('survives a 1-frame dropout without double-counting when plant reappears', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
 
-    // Reset clears tracker cleanly
-    resetTrackerState(tracker);
-    expect(tracker.doInitialize).toBe(true);
-    expect(tracker.countTotal).toBe(0);
-    expect(tracker.totalM).toBe(0);
-    expect(tracker.bboxesOld).toEqual([]);
+    // Frame 1: above yLine
+    stepTripwireTracker(state, [[100, 450, 40, 40]], geom, 53);
+    // Frame 2: crosses yLine -> count = 1
+    stepTripwireTracker(state, [[100, 468, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(1);
+
+    // Frame 3: momentary shadow hides the blob
+    stepTripwireTracker(state, [], geom, 53);
+    // Frame 4: reappears slightly above yLine, then moves below again
+    stepTripwireTracker(state, [[100, 458, 40, 40]], geom, 53);
+    stepTripwireTracker(state, [[100, 472, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(1);
+  });
+
+  test('respects splitMergedPlants toggle (1:1 by default, multi-plant when enabled)', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    // Tall plant (h = 130px > 2 * anchoROImean = 120px)
+
+    const stateDefault = createTrackerState();
+    stepTripwireTracker(stateDefault, [[100, 400, 50, 130]], geom, 53, false); // cy = 465
+    stepTripwireTracker(stateDefault, [[100, 425, 50, 130]], geom, 53, false); // cy = 490
+    expect(stateDefault.countTotal).toBe(1);
+
+    const stateSplit = createTrackerState();
+    stepTripwireTracker(stateSplit, [[100, 400, 50, 130]], geom, 53, true); // cy = 465
+    stepTripwireTracker(stateSplit, [[100, 425, 50, 130]], geom, 53, true); // cy = 490
+    expect(stateSplit.countTotal).toBe(2);
   });
 });

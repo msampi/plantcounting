@@ -78,6 +78,7 @@ function makeIdleOverlay(
     calibration.distanceSlider / 100,
     calibration.sizeSlider,
     distEntreSurcosCM,
+    calibration.readingAreaSlider / 100,
   );
   return {
     mode: 'calibrate',
@@ -87,7 +88,13 @@ function makeIdleOverlay(
     xCentro: geom.xCentro,
     yCentro: geom.yCentro,
     xBarritas: geom.xBarritas,
+    corridorHalfWidth: geom.corridorHalfWidth,
+    leftCorridorMinX: geom.leftCorridorMinX,
+    leftCorridorMaxX: geom.leftCorridorMaxX,
+    rightCorridorMinX: geom.rightCorridorMinX,
+    rightCorridorMaxX: geom.rightCorridorMaxX,
     anchoMin: geom.anchoMin,
+    areaMin: geom.areaMin,
     distEntreSurcosPX: geom.distEntreSurcosPX,
     boxes: [],
     contours: [],
@@ -129,6 +136,7 @@ export function ProcessScreen({
   // Worklet-readable shared values so slider drags never tear down the camera session
   const modeSV = useSharedValue<'calibrate' | 'count'>(isCounting ? 'count' : 'calibrate');
   const distNormSV = useSharedValue<number>(calibration.distanceSlider / 100);
+  const readingAreaNormSV = useSharedValue<number>(calibration.readingAreaSlider / 100);
   const areaBlobSV = useSharedValue<number>(calibration.sizeSlider);
   const surcoCmSV = useSharedValue<number>(distEntreSurcosCM);
   const lowHCalSV = useSharedValue<number>(debugSettings.lowHCalibrate);
@@ -137,6 +145,7 @@ export function ProcessScreen({
   const lowSSV = useSharedValue<number>(debugSettings.lowS);
   const lowVSV = useSharedValue<number>(debugSettings.lowV);
   const showMaskSV = useSharedValue<boolean>(debugSettings.showMask);
+  const splitMergedSV = useSharedValue<boolean>(debugSettings.splitMergedPlants);
   const rotOverrideSV = useSharedValue<DebugSettings['rotationOverride']>(
     debugSettings.rotationOverride,
   );
@@ -155,9 +164,10 @@ export function ProcessScreen({
 
   useEffect(() => {
     distNormSV.value = calibration.distanceSlider / 100;
+    readingAreaNormSV.value = calibration.readingAreaSlider / 100;
     areaBlobSV.value = calibration.sizeSlider;
     surcoCmSV.value = distEntreSurcosCM;
-  }, [calibration, distEntreSurcosCM, distNormSV, areaBlobSV, surcoCmSV]);
+  }, [calibration, distEntreSurcosCM, distNormSV, readingAreaNormSV, areaBlobSV, surcoCmSV]);
 
   useEffect(() => {
     lowHCalSV.value = debugSettings.lowHCalibrate;
@@ -166,6 +176,7 @@ export function ProcessScreen({
     lowSSV.value = debugSettings.lowS;
     lowVSV.value = debugSettings.lowV;
     showMaskSV.value = debugSettings.showMask;
+    splitMergedSV.value = debugSettings.splitMergedPlants;
     rotOverrideSV.value = debugSettings.rotationOverride;
   }, [
     debugSettings,
@@ -175,6 +186,7 @@ export function ProcessScreen({
     lowSSV,
     lowVSV,
     showMaskSV,
+    splitMergedSV,
     rotOverrideSV,
   ]);
 
@@ -230,6 +242,8 @@ export function ProcessScreen({
         global.__pcTracker = {
           doInitialize: fresh.doInitialize,
           bboxesOld: fresh.bboxesOld,
+          tracks: fresh.tracks,
+          nextTrackId: fresh.nextTrackId,
           countTotal: fresh.countTotal,
           totalM: fresh.totalM,
           cantidadTotalXHect: fresh.cantidadTotalXHect,
@@ -246,6 +260,7 @@ export function ProcessScreen({
           height: PROC_HEIGHT,
           mode: modeSV.value,
           distBarrasNormalized: distNormSV.value,
+          readingAreaNormalized: readingAreaNormSV.value,
           areaBlob: areaBlobSV.value,
           distEntreSurcosCM: surcoCmSV.value,
           lowHCalibrate: lowHCalSV.value,
@@ -254,6 +269,7 @@ export function ProcessScreen({
           lowS: lowSSV.value,
           lowV: lowVSV.value,
           showMask: showMaskSV.value,
+          splitMergedPlants: splitMergedSV.value,
         },
         global.__pcTracker,
         fps,
@@ -270,6 +286,7 @@ export function ProcessScreen({
       resize,
       modeSV,
       distNormSV,
+      readingAreaNormSV,
       areaBlobSV,
       surcoCmSV,
       lowHCalSV,
@@ -278,6 +295,7 @@ export function ProcessScreen({
       lowSSV,
       lowVSV,
       showMaskSV,
+      splitMergedSV,
       rotOverrideSV,
       resetTokenSV,
       lastFrameTsSV,
@@ -339,12 +357,38 @@ export function ProcessScreen({
           </View>
         ) : null}
 
-        {/* Exact legacy magenta GPS label at top-left */}
-        <Text style={styles.gpsText} pointerEvents="none">
-          {strings.process.gpsLabel(gps.lat, gps.lon)}
-        </Text>
+        {!isCameraPlaying ? (
+          <View style={styles.idleScene} pointerEvents="none">
+            <View style={styles.idleMark}>
+              <View style={styles.idleLens} />
+            </View>
+            <Text style={styles.idleTitle}>{strings.process.cameraIdleTitle}</Text>
+            <Text style={styles.idleBody}>{strings.process.cameraIdleBody}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.gpsChip} pointerEvents="none">
+          <Text style={styles.gpsKicker}>GPS</Text>
+          {strings.process
+            .gpsLabel(gps.lat, gps.lon)
+            .split('\n')
+            .map((line, index) => (
+              <Text key={index} style={styles.gpsCoord}>
+                {line}
+              </Text>
+            ))}
+        </View>
 
         {/* Discreet field-testing Debug pill at top-right */}
+        {isCounting ? (
+          <View style={styles.countAnchor} pointerEvents="none">
+            <View style={styles.countChip}>
+              <Text style={styles.countValue}>{overlay.metrics.countTotal}</Text>
+              <Text style={styles.countLabel}>{strings.process.plantsChip}</Text>
+            </View>
+          </View>
+        ) : null}
+
         <TouchableOpacity
           style={styles.debugPill}
           onPress={() => setDebugOpen((v) => !v)}
@@ -361,7 +405,7 @@ export function ProcessScreen({
               {`N=${overlay.metrics.countTotal} | M=${overlay.metrics.totalM.toFixed(2)}m | Pl/ha=${Math.round(overlay.metrics.cantidadTotalXHect)}`}
             </Text>
             <Text style={styles.debugRowText}>
-              {`anchoMin=${overlay.anchoMin}px | surco=${overlay.distEntreSurcosPX}px (${distEntreSurcosCM}cm)`}
+              {`min=${overlay.anchoMin}px (${overlay.areaMin}px²) | surco=${overlay.distEntreSurcosPX}px | área=±${overlay.corridorHalfWidth}px`}
             </Text>
             {overlay.debugFrameInfo ? (
               <Text style={styles.debugRowText}>{`Frame: ${overlay.debugFrameInfo}`}</Text>
@@ -405,6 +449,20 @@ export function ProcessScreen({
               </TouchableOpacity>
 
               <TouchableOpacity
+                style={[styles.debugChip, debugSettings.splitMergedPlants && styles.debugChipActive]}
+                onPress={() =>
+                  onChangeDebugSettings({
+                    ...debugSettings,
+                    splitMergedPlants: !debugSettings.splitMergedPlants,
+                  })
+                }
+              >
+                <Text style={styles.debugChipText}>
+                  {debugSettings.splitMergedPlants ? 'Pegadas: ON' : 'Pegadas: OFF'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
                 style={styles.debugChip}
                 onPress={() => {
                   const idx = ROTATION_OPTIONS.indexOf(debugSettings.rotationOverride);
@@ -419,10 +477,16 @@ export function ProcessScreen({
         )}
       </View>
 
-      {/* Bottom 25%: Exact legacy #CCCCCC controls panel */}
       <View style={styles.controlsArea}>
-        <View style={styles.sliderRow}>
-          <Text style={styles.sliderLabel}>{strings.process.setDistance}</Text>
+        <View style={styles.sliderBlock}>
+          <View style={styles.sliderTop}>
+            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
+              {strings.process.setDistance}
+            </Text>
+            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
+              {calibration.distanceSlider}
+            </Text>
+          </View>
           <Slider
             style={styles.slider}
             minimumValue={1}
@@ -430,9 +494,9 @@ export function ProcessScreen({
             step={1}
             value={calibration.distanceSlider}
             disabled={isCounting}
-            minimumTrackTintColor={COLORS.primary}
-            maximumTrackTintColor="#9E9E9E"
-            thumbTintColor={isCounting ? '#9E9E9E' : COLORS.primary}
+            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
+            maximumTrackTintColor="#D7DFD8"
+            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
             onValueChange={(value) =>
               onChangeCalibration({
                 ...calibration,
@@ -442,8 +506,43 @@ export function ProcessScreen({
           />
         </View>
 
-        <View style={styles.sliderRow}>
-          <Text style={styles.sliderLabel}>{strings.process.setSize}</Text>
+        <View style={styles.sliderBlock}>
+          <View style={styles.sliderTop}>
+            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
+              {strings.process.setReadingArea}
+            </Text>
+            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
+              {`${calibration.readingAreaSlider}%`}
+            </Text>
+          </View>
+          <Slider
+            style={styles.slider}
+            minimumValue={10}
+            maximumValue={100}
+            step={1}
+            value={calibration.readingAreaSlider}
+            disabled={isCounting}
+            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
+            maximumTrackTintColor="#D7DFD8"
+            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
+            onValueChange={(value) =>
+              onChangeCalibration({
+                ...calibration,
+                readingAreaSlider: Math.round(value),
+              })
+            }
+          />
+        </View>
+
+        <View style={styles.sliderBlock}>
+          <View style={styles.sliderTop}>
+            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
+              {strings.process.setSize}
+            </Text>
+            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
+              {calibration.sizeSlider.toFixed(2)}
+            </Text>
+          </View>
           <Slider
             style={styles.slider}
             minimumValue={0.25}
@@ -451,9 +550,9 @@ export function ProcessScreen({
             step={0.05}
             value={calibration.sizeSlider}
             disabled={isCounting}
-            minimumTrackTintColor={COLORS.primary}
-            maximumTrackTintColor="#9E9E9E"
-            thumbTintColor={isCounting ? '#9E9E9E' : COLORS.primary}
+            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
+            maximumTrackTintColor="#D7DFD8"
+            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
             onValueChange={(value) =>
               onChangeCalibration({
                 ...calibration,
@@ -465,23 +564,23 @@ export function ProcessScreen({
 
         <View style={styles.buttonsRow}>
           <TouchableOpacity
-            style={styles.controlBtn}
+            style={styles.quietBtn}
             onPress={handleToggleCameraPress}
             activeOpacity={0.8}
           >
-            <Text style={styles.controlBtnText} numberOfLines={2}>
+            <Text style={styles.quietBtnText} numberOfLines={2}>
               {isCameraPlaying ? strings.process.stopCamera : strings.process.startCamera}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.controlBtn, !isCameraPlaying && styles.controlBtnDisabled]}
+            style={[styles.primaryBtn, !isCameraPlaying && styles.primaryBtnDisabled]}
             disabled={!isCameraPlaying}
             onPress={handleToggleCountPress}
             activeOpacity={0.8}
           >
             <Text
-              style={[styles.controlBtnText, !isCameraPlaying && styles.controlBtnTextDisabled]}
+              style={[styles.primaryBtnText, !isCameraPlaying && styles.primaryBtnTextDisabled]}
               numberOfLines={2}
             >
               {isCounting ? strings.process.finishCounting : strings.process.count}
@@ -498,7 +597,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cameraArea: {
-    flex: 3,
+    flex: 1,
     backgroundColor: COLORS.cameraIdleBg,
     overflow: 'hidden',
     position: 'relative',
@@ -506,30 +605,118 @@ const styles = StyleSheet.create({
   maskOverlay: {
     opacity: 0.48,
   },
-  gpsText: {
+  idleScene: {
     position: 'absolute',
-    top: 8,
-    left: 10,
-    color: COLORS.gpsText,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  idleMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    marginBottom: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  idleLens: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  idleTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  idleBody: {
+    marginTop: 6,
+    maxWidth: 230,
+    color: 'rgba(255,255,255,0.78)',
     fontSize: 13,
-    fontWeight: '700',
-    textShadowColor: 'rgba(0,0,0,0.65)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  gpsChip: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    paddingHorizontal: 10,
+    paddingTop: 7,
+    paddingBottom: 8,
+    borderRadius: 12,
+    backgroundColor: 'rgba(8, 18, 12, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  gpsKicker: {
+    color: 'rgba(255,255,255,0.72)',
+    fontSize: 9,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+  },
+  gpsCoord: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  countAnchor: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 28,
+    alignItems: 'center',
+  },
+  countChip: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(8, 18, 12, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  countValue: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '600',
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  countLabel: {
+    color: 'rgba(255,255,255,0.86)',
+    fontSize: 12,
   },
   debugPill: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(8, 18, 12, 0.45)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   debugPillText: {
-    color: '#FFFFFF',
+    color: 'rgba(255,255,255,0.9)',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
+    letterSpacing: 0.4,
   },
   debugPanel: {
     position: 'absolute',
@@ -594,7 +781,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 4,
+    borderRadius: 12,
   },
   permissionBtnText: {
     color: COLORS.onPrimary,
@@ -606,53 +793,87 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   controlsArea: {
-    flex: 1,
-    backgroundColor: COLORS.controlsPanelBg,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    justifyContent: 'space-evenly',
+    marginTop: -18,
+    backgroundColor: COLORS.sheet,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+    shadowColor: '#08140C',
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -8 },
+    elevation: 8,
+    zIndex: 2,
   },
-  sliderRow: {
+  sliderBlock: {
+    marginBottom: 1,
+  },
+  sliderTop: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
   },
   sliderLabel: {
-    width: '38%',
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textPrimary,
+    color: '#24362B',
+  },
+  sliderValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.greenInk,
+    fontVariant: ['tabular-nums'],
+  },
+  sliderLabelLocked: {
+    color: '#8B998F',
   },
   slider: {
-    flex: 1,
-    height: 34,
+    width: '100%',
+    height: 25,
   },
   buttonsRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingTop: 2,
+    marginTop: 8,
   },
-  controlBtn: {
+  quietBtn: {
     flex: 1,
-    height: 46,
-    backgroundColor: COLORS.primary,
-    borderRadius: 4,
+    minHeight: 48,
+    backgroundColor: COLORS.greenSoft,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 6,
-    elevation: 3,
+    paddingHorizontal: 8,
   },
-  controlBtnDisabled: {
-    backgroundColor: COLORS.disabledBg,
-    elevation: 0,
-  },
-  controlBtnText: {
-    color: COLORS.onPrimary,
-    fontSize: 12,
-    fontWeight: '700',
+  quietBtnText: {
+    color: COLORS.greenInk,
+    fontSize: 13.5,
+    fontWeight: '600',
     textAlign: 'center',
-    textTransform: 'uppercase',
+    lineHeight: 17,
   },
-  controlBtnTextDisabled: {
+  primaryBtn: {
+    flex: 1,
+    minHeight: 48,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  primaryBtnDisabled: {
+    backgroundColor: COLORS.disabledBg,
+  },
+  primaryBtnText: {
+    color: COLORS.onPrimary,
+    fontSize: 13.5,
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 17,
+  },
+  primaryBtnTextDisabled: {
     color: COLORS.disabledText,
   },
 });

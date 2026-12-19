@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import Svg, { Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Line, Polygon, Rect } from 'react-native-svg';
 import { COLORS } from '../theme/colors';
 import type { FrameOverlayState } from '../types/app';
 
@@ -8,14 +8,139 @@ interface CameraOverlayProps {
   overlay: FrameOverlayState;
 }
 
+interface ReadingAreaGuidesProps {
+  width: number;
+  height: number;
+  leftMinX: number;
+  leftMaxX: number;
+  rightMinX: number;
+  rightMaxX: number;
+  isCalibrating: boolean;
+}
+
+function ReadingAreaGuides({
+  width,
+  height,
+  leftMinX,
+  leftMaxX,
+  rightMinX,
+  rightMaxX,
+  isCalibrating,
+}: ReadingAreaGuidesProps) {
+  const maskOpacity = isCalibrating ? 0.34 : 0.24;
+  const lineOpacity = isCalibrating ? 0.88 : 0.68;
+  const middleWidth = Math.max(0, rightMinX - leftMaxX);
+  const rightMarginWidth = Math.max(0, width - rightMaxX);
+
+  return (
+    <>
+      {/* Subtle darkened veil over excluded zones (outer margins + inter-row center) */}
+      {leftMinX > 0 && (
+        <Rect
+          x={0}
+          y={0}
+          width={leftMinX}
+          height={height}
+          fill={COLORS.corridorMask}
+          fillOpacity={maskOpacity}
+        />
+      )}
+      {middleWidth > 0 && (
+        <Rect
+          x={leftMaxX}
+          y={0}
+          width={middleWidth}
+          height={height}
+          fill={COLORS.corridorMask}
+          fillOpacity={maskOpacity}
+        />
+      )}
+      {rightMarginWidth > 0 && (
+        <Rect
+          x={rightMaxX}
+          y={0}
+          width={rightMarginWidth}
+          height={height}
+          fill={COLORS.corridorMask}
+          fillOpacity={maskOpacity}
+        />
+      )}
+
+      {/* Left furrow corridor: 2 vertical dashed lines */}
+      {leftMinX > 0 && (
+        <Line
+          x1={leftMinX}
+          y1={0}
+          x2={leftMinX}
+          y2={height}
+          stroke={COLORS.corridorLine}
+          strokeWidth={2}
+          strokeOpacity={lineOpacity}
+          strokeDasharray="10,8"
+        />
+      )}
+      <Line
+        x1={leftMaxX}
+        y1={0}
+        x2={leftMaxX}
+        y2={height}
+        stroke={COLORS.corridorLine}
+        strokeWidth={2}
+        strokeOpacity={lineOpacity}
+        strokeDasharray="10,8"
+      />
+
+      {/* Right furrow corridor: 2 vertical dashed lines */}
+      {rightMinX !== leftMaxX && (
+        <Line
+          x1={rightMinX}
+          y1={0}
+          x2={rightMinX}
+          y2={height}
+          stroke={COLORS.corridorLine}
+          strokeWidth={2}
+          strokeOpacity={lineOpacity}
+          strokeDasharray="10,8"
+        />
+      )}
+      {rightMaxX < width && (
+        <Line
+          x1={rightMaxX}
+          y1={0}
+          x2={rightMaxX}
+          y2={height}
+          stroke={COLORS.corridorLine}
+          strokeWidth={2}
+          strokeOpacity={lineOpacity}
+          strokeDasharray="10,8"
+        />
+      )}
+    </>
+  );
+}
+
 /**
- * Exact visual overlay matching `PDI.Calibrar` and `PDI.Contar` in `legacy/decompiled-py/pdi.py`.
+ * Exact visual overlay matching `PDI.Calibrar` and `PDI.Contar` in `legacy/decompiled-py/pdi.py`,
+ * extended with left/right furrow reading corridors (4 vertical dashed lines + subtle excluded veil).
  * Uses `viewBox="0 0 480 640"` with `preserveAspectRatio="xMidYMid slice"` to stay aligned
  * with VisionCamera `resizeMode="cover"` preview.
  */
 export function CameraOverlay({ overlay }: CameraOverlayProps) {
-  const { width, height, mode, xCentro, yCentro, xBarritas, anchoMin, yLine, distEntreSurcosPX } =
-    overlay;
+  const {
+    width,
+    height,
+    mode,
+    xCentro,
+    yCentro,
+    xBarritas,
+    leftCorridorMinX,
+    leftCorridorMaxX,
+    rightCorridorMinX,
+    rightCorridorMaxX,
+    anchoMin,
+    yLine,
+    distEntreSurcosPX,
+  } = overlay;
 
   if (mode === 'calibrate') {
     const barY1 = Math.trunc(yCentro - 0.25 * yCentro);
@@ -30,6 +155,16 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
         preserveAspectRatio="xMidYMid slice"
         pointerEvents="none"
       >
+        <ReadingAreaGuides
+          width={width}
+          height={height}
+          leftMinX={leftCorridorMinX}
+          leftMaxX={leftCorridorMaxX}
+          rightMinX={rightCorridorMinX}
+          rightMaxX={rightCorridorMaxX}
+          isCalibrating
+        />
+
         {/* Orange detected contours (cv2.drawContours BGR (80, 160, 240)) */}
         {overlay.contours.map((c, idx) => (
           <Polygon
@@ -64,7 +199,7 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
           strokeLinecap="round"
         />
 
-        {/* Blue size calibration squares (cv2.rectangle BGR (255, 0, 0)) */}
+        {/* Outer blue squares: typical 1-plant reference size (anchoMin * 2) */}
         <Rect
           x={leftX - anchoMin}
           y={yCentro - anchoMin}
@@ -72,8 +207,8 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
           height={anchoMin * 2}
           fill="none"
           stroke={COLORS.sizeSquare}
-          strokeWidth={5}
-          strokeOpacity={0.5}
+          strokeWidth={4}
+          strokeOpacity={0.55}
         />
         <Rect
           x={rightX - anchoMin}
@@ -82,8 +217,32 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
           height={anchoMin * 2}
           fill="none"
           stroke={COLORS.sizeSquare}
-          strokeWidth={5}
-          strokeOpacity={0.5}
+          strokeWidth={4}
+          strokeOpacity={0.55}
+        />
+
+        {/* Inner dashed blue squares: minimum accepted size (anchoMin) — smaller blobs are ignored */}
+        <Rect
+          x={leftX - anchoMin / 2}
+          y={yCentro - anchoMin / 2}
+          width={anchoMin}
+          height={anchoMin}
+          fill="none"
+          stroke={COLORS.sizeSquare}
+          strokeWidth={2}
+          strokeOpacity={0.6}
+          strokeDasharray="6,5"
+        />
+        <Rect
+          x={rightX - anchoMin / 2}
+          y={yCentro - anchoMin / 2}
+          width={anchoMin}
+          height={anchoMin}
+          fill="none"
+          stroke={COLORS.sizeSquare}
+          strokeWidth={2}
+          strokeOpacity={0.6}
+          strokeDasharray="6,5"
         />
       </Svg>
     );
@@ -100,6 +259,16 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
       preserveAspectRatio="xMidYMid slice"
       pointerEvents="none"
     >
+      <ReadingAreaGuides
+        width={width}
+        height={height}
+        leftMinX={leftCorridorMinX}
+        leftMaxX={leftCorridorMaxX}
+        rightMinX={rightCorridorMinX}
+        rightMaxX={rightCorridorMaxX}
+        isCalibrating={false}
+      />
+
       {/* Detected plant organic contours: yellow above line, red once crossed */}
       {overlay.contours.length > 0
         ? overlay.contours.map((c, idx) => {
@@ -160,28 +329,6 @@ export function CameraOverlay({ overlay }: CameraOverlayProps) {
         strokeWidth={3}
         strokeOpacity={0.5}
       />
-
-      {/* Bottom cyan live counter box */}
-      <Rect
-        x={Math.trunc(width / 2) - 50}
-        y={height - 85}
-        width={100}
-        height={60}
-        fill={COLORS.counterBg}
-        fillOpacity={0.5}
-        stroke={COLORS.counterBg}
-        strokeWidth={2}
-      />
-      <SvgText
-        x={Math.trunc(width / 2)}
-        y={height - 44}
-        fill={COLORS.counterText}
-        fontSize={34}
-        fontWeight="bold"
-        textAnchor="middle"
-      >
-        {String(overlay.metrics.countTotal)}
-      </SvgText>
     </Svg>
   );
 }

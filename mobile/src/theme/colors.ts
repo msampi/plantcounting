@@ -1,32 +1,30 @@
 /**
- * Exact Material Green 600 palette and colors extracted from legacy
- * `Conteo.kv` and `main.py` (`PlantCensus-v2.1.apk`).
+ * Chrome follows the mobile sketch: a deeper field green and warm off-white surfaces.
+ * Camera measurement colors stay as in the legacy PDI overlay.
  */
 export const COLORS = {
-  // KivyMD theme_cls.primary_palette = "Green", primary_hue = "600"
-  primary: '#43A047', // (0.263, 0.627, 0.278)
-  primaryDark: '#2E7D32',
+  primary: '#1C7A3D',
+  primaryDark: '#124F28',
+  greenInk: '#0F3D1F',
+  greenSoft: '#E7F4EB',
   onPrimary: '#FFFFFF',
 
-  // Backgrounds
-  screenBg: '#FAFAFA',
+  screenBg: '#F3F6F3',
   drawerBg: '#FFFFFF',
-  cameraIdleBg: '#009900', // rgba: 0, 0.6, 0, 1 in Conteo.kv
-  controlsPanelBg: '#CCCCCC', // rgba: 0.8, 0.8, 0.8, 1 in Conteo.kv
+  sheet: '#FFFFFF',
+  cameraIdleBg: '#123D20',
+  controlsPanelBg: '#FFFFFF',
 
-  // Dropdown buttons (Conteo.kv: md_bg_color: .7, 1, 0, 1)
-  dropdownItemBg: '#B3FF00',
-  dropdownItemText: '#000000',
+  dropdownItemBg: '#E7F4EB',
+  dropdownItemText: '#0F3D1F',
 
-  // Validation error highlight (main.py: md_bg_color = (1, 0, 0, 1))
-  error: '#FF0000',
+  error: '#C2412D',
 
-  // Text & borders
-  textPrimary: '#212121',
-  textSecondary: '#616161',
-  border: '#BDBDBD',
-  disabledBg: '#9E9E9E',
-  disabledText: '#E0E0E0',
+  textPrimary: '#17211B',
+  textSecondary: '#5C6B61',
+  border: '#DCE3DC',
+  disabledBg: '#EEF1EE',
+  disabledText: '#A3AEA6',
 
   // Camera overlays (Conteo.kv & pdi.py)
   gpsText: '#FF00FF', // text_color: 1, 0, 1, 1
@@ -36,6 +34,8 @@ export const COLORS = {
   tripwireLine: '#0000FF', // BGR (255, 0, 0) -> Blue (pdi.py color_RED in BGR)
   boxPending: '#FFFF00', // BGR (0, 255, 255) -> Yellow
   boxCounted: '#FF0000', // BGR (0, 0, 255) -> Red
+  corridorLine: '#FFFFFF',
+  corridorMask: '#08140C',
   counterBg: '#00FFFF', // Cyan box
   counterText: '#FFFFFF',
 } as const;

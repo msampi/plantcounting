@@ -16,9 +16,6 @@ interface DropdownModalProps<T extends string> {
   onClose: () => void;
 }
 
-/**
- * Exact lime-green (#B3FF00) option buttons matching `Conteo.kv` DropDown items.
- */
 export function DropdownModal<T extends string>({
   visible,
   title,
@@ -40,7 +37,6 @@ export function DropdownModal<T extends string>({
                 onClose();
               }}
             >
-              <Text style={styles.optionIcon}>{opt.icon}</Text>
               <Text style={styles.optionLabel}>{opt.label}</Text>
             </TouchableOpacity>
           ))}
@@ -53,45 +49,40 @@ export function DropdownModal<T extends string>({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(10, 18, 12, 0.46)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
   },
   sheet: {
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 300,
     backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    padding: 12,
-    gap: 8,
+    borderRadius: 20,
+    padding: 8,
+    paddingTop: 14,
     elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
   title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
     textAlign: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   optionBtn: {
-    height: 48,
-    backgroundColor: COLORS.dropdownItemBg,
-    borderWidth: 1,
-    borderColor: '#7CB342',
-    borderRadius: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
+    minHeight: 44,
+    borderRadius: 12,
     justifyContent: 'center',
-    gap: 10,
-  },
-  optionIcon: {
-    fontSize: 18,
+    paddingHorizontal: 14,
   },
   optionLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.dropdownItemText,
-    textTransform: 'uppercase',
+    fontSize: 16,
+    fontWeight: '500',
+    color: COLORS.textPrimary,
   },
 });

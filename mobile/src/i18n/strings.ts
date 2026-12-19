@@ -12,6 +12,7 @@ export interface AppStrings {
   };
   process: {
     setDistance: string;
+    setReadingArea: string;
     setSize: string;
     startCamera: string;
     stopCamera: string;
@@ -22,6 +23,9 @@ export interface AppStrings {
     grantPermission: string;
     noCameraDevice: string;
     gpsLabel: (lat: number, lon: number) => string;
+    cameraIdleTitle: string;
+    cameraIdleBody: string;
+    plantsChip: string;
   };
   user: {
     companyHint: string;
@@ -40,6 +44,11 @@ export interface AppStrings {
     phoneHelper: string;
     emailHint: string;
     emailHelper: string;
+    sectionOperator: string;
+    sectionPlot: string;
+    sectionMeasure: string;
+    sectionContact: string;
+    optional: string;
     validate: string;
     validated: string;
     report: string;
@@ -57,6 +66,12 @@ export interface AppStrings {
     gpsWarnBody: string;
     makeReportTitle: string;
     makeReportBody: (unitText: string, totalM: number, countTotal: number) => string;
+    countedLead: (unitText: string) => string;
+    statPerHa: string;
+    statPerM2: string;
+    statPerAcre: string;
+    statMeters: string;
+    statPlants: string;
     unitPerHa: (val: number) => string;
     unitPerM2: (val: number) => string;
     unitPerAcre: (val: number) => string;
@@ -82,7 +97,8 @@ export const STRINGS: Record<Language, AppStrings> = {
     },
     process: {
       setDistance: 'Ajustar Distancia',
-      setSize: 'Ajustar Tamaño',
+      setReadingArea: 'Área de Lectura',
+      setSize: 'Tamaño de Planta',
       startCamera: 'Iniciar Cámara\ny Calibrar',
       stopCamera: 'Detener la Cámara',
       count: 'Contar',
@@ -91,7 +107,10 @@ export const STRINGS: Record<Language, AppStrings> = {
       cameraPermissionBody: 'Habilitá el acceso a la cámara para iniciar la calibración y conteo.',
       grantPermission: 'Conceder permiso',
       noCameraDevice: 'No se detectó cámara trasera en este dispositivo.',
-      gpsLabel: (lat, lon) => `Latitud: ${lat.toFixed(6)}\nLongitud: ${lon.toFixed(6)}`,
+      gpsLabel: (lat, lon) => `${lat.toFixed(6)}\n${lon.toFixed(6)}`,
+      cameraIdleTitle: 'Cámara detenida',
+      cameraIdleBody: 'Iniciá para encuadrar los surcos y calibrar distancia, área de lectura y tamaño.',
+      plantsChip: 'plantas',
     },
     user: {
       companyHint: 'Empresa',
@@ -104,14 +123,19 @@ export const STRINGS: Record<Language, AppStrings> = {
       lotHelper: 'Por favor, ingrese el nombre o número de lote',
       cropDefault: 'Cultivo',
       unitsDefault: 'Unidades',
-      furrowHint: 'Distancia entre surcos [centímetros]',
+      furrowHint: 'Distancia entre surcos (cm)',
       furrowHelper: 'Por favor, ingrese la distancia entre surcos [cm]',
       phoneHint: 'Teléfono',
       phoneHelper: 'Teléfono: (+País) area - número',
       emailHint: 'E-mail',
       emailHelper: 'Por favor, ingrese su E-mail',
+      sectionOperator: 'Operador',
+      sectionPlot: 'Parcela',
+      sectionMeasure: 'Medición',
+      sectionContact: 'Contacto',
+      optional: 'opcional',
       validate: 'Validar datos',
-      validated: 'VALIDADO',
+      validated: 'Validado',
       report: 'Informe',
       crops: {
         corn: 'Maíz',
@@ -127,30 +151,32 @@ export const STRINGS: Record<Language, AppStrings> = {
     },
     info: {
       title: 'Aplicación: Plant Counting G&D',
-      body:
-        'Esta aplicación tiene como objetivo\n' +
-        'brindar una solución tecnológica para\n' +
-        'la tarea de conteo de plantas en\n' +
-        'surcos de una parcela particular.',
+      body: 'Esta aplicación tiene como objetivo brindar una solución tecnológica para la tarea de conteo de plantas en surcos de una parcela particular.',
     },
     dialogs: {
       locatingTitle: 'Localizando...!',
       locatingBody: 'Se está obteniendo la localización GPS.',
       gpsWarnTitle: 'Advertencia!',
       gpsWarnBody: 'GPS no está disponible o no fue posible obtener la localización.',
-      makeReportTitle: 'Generar el informe?',
+      makeReportTitle: 'Generar el informe',
       makeReportBody: (unitText, totalM, countTotal) =>
         `Se computaron ${unitText}\n` +
         `Cantidad de metros recorridos: ${totalM.toFixed(2)}\n` +
         `Cantidad de plantas totales: ${countTotal}`,
-      unitPerHa: (val) => `${Math.round(val)} plantas por hectárea`,
-      unitPerM2: (val) => `${Math.round(val)} plantas por metros²`,
-      unitPerAcre: (val) => `${Math.round(val)} plantas por acre`,
-      cancel: 'CANCELAR',
-      generate: 'GENERAR',
-      reportDoneTitle: 'Informe Generado!',
+      countedLead: (unitText) => `Se computaron ${unitText}.`,
+      statPerHa: 'plantas / ha',
+      statPerM2: 'plantas / m²',
+      statPerAcre: 'plantas / acre',
+      statMeters: 'metros',
+      statPlants: 'plantas',
+      unitPerHa: (val) => `${Math.round(val).toLocaleString('es-AR')} plantas por hectárea`,
+      unitPerM2: (val) => `${Math.round(val).toLocaleString('es-AR')} plantas por metros²`,
+      unitPerAcre: (val) => `${Math.round(val).toLocaleString('es-AR')} plantas por acre`,
+      cancel: 'Cancelar',
+      generate: 'Generar',
+      reportDoneTitle: 'Informe generado',
       reportDoneBody: 'Se guardaron los datos procesados (.txt y .kml).',
-      share: 'COMPARTIR',
+      share: 'Compartir',
       ok: 'OK',
     },
   },
@@ -166,7 +192,8 @@ export const STRINGS: Record<Language, AppStrings> = {
     },
     process: {
       setDistance: 'Set Distance',
-      setSize: 'Set Size',
+      setReadingArea: 'Reading Area',
+      setSize: 'Plant Size',
       startCamera: 'Start Camera\nand Setup',
       stopCamera: 'Stop Camera',
       count: 'Count',
@@ -175,7 +202,10 @@ export const STRINGS: Record<Language, AppStrings> = {
       cameraPermissionBody: 'Please grant camera access to start setup and counting.',
       grantPermission: 'Grant permission',
       noCameraDevice: 'No back camera detected on this device.',
-      gpsLabel: (lat, lon) => `Latitude: ${lat.toFixed(6)}\nLongitude: ${lon.toFixed(6)}`,
+      gpsLabel: (lat, lon) => `${lat.toFixed(6)}\n${lon.toFixed(6)}`,
+      cameraIdleTitle: 'Camera stopped',
+      cameraIdleBody: 'Start to frame the furrows and set distance, reading area, and size.',
+      plantsChip: 'plants',
     },
     user: {
       companyHint: 'Company',
@@ -188,14 +218,19 @@ export const STRINGS: Record<Language, AppStrings> = {
       lotHelper: 'Please, enter the name or number of agricultural lot',
       cropDefault: 'Crop Type',
       unitsDefault: 'Units',
-      furrowHint: 'Distance between furrows [centimeters]',
+      furrowHint: 'Distance between furrows (cm)',
       furrowHelper: 'Please, enter the distance between furrows [cm]',
       phoneHint: 'Telephone',
       phoneHelper: 'Telephone: (+Country) area - number',
       emailHint: 'E-mail',
       emailHelper: 'Please, enter your E-mail',
+      sectionOperator: 'Operator',
+      sectionPlot: 'Field',
+      sectionMeasure: 'Measurement',
+      sectionContact: 'Contact',
+      optional: 'optional',
       validate: 'Validate data',
-      validated: 'VALIDATED',
+      validated: 'Validated',
       report: 'Report',
       crops: {
         corn: 'Corn',
@@ -211,30 +246,32 @@ export const STRINGS: Record<Language, AppStrings> = {
     },
     info: {
       title: 'Application: Plant Counting G&D',
-      body:
-        'The objective of this App is\n' +
-        'to provide a technological solution\n' +
-        'for the task of counting crops in\n' +
-        'furrows in a agricultural plot.',
+      body: 'The objective of this app is to provide a technological solution for the task of counting crops in furrows in an agricultural plot.',
     },
     dialogs: {
       locatingTitle: 'Checking GPS...!',
       locatingBody: 'Retrieving GPS information.',
       gpsWarnTitle: 'Warning!',
       gpsWarnBody: 'GPS is not available or it was not possible to retrieve GPS location.',
-      makeReportTitle: 'Make the report?',
+      makeReportTitle: 'Generate the report',
       makeReportBody: (unitText, totalM, countTotal) =>
         `It were computed ${unitText}\n` +
         `Number of meters traveled: ${totalM.toFixed(2)}\n` +
         `Number of total plants: ${countTotal}`,
-      unitPerHa: (val) => `${Math.round(val)} plants per hectare`,
-      unitPerM2: (val) => `${Math.round(val)} plants per SqMeters`,
-      unitPerAcre: (val) => `${Math.round(val)} plants per acres`,
-      cancel: 'CANCEL',
-      generate: 'GENERATE',
-      reportDoneTitle: 'Report was generated!',
+      countedLead: (unitText) => `Computed ${unitText}.`,
+      statPerHa: 'plants / ha',
+      statPerM2: 'plants / m²',
+      statPerAcre: 'plants / acre',
+      statMeters: 'meters',
+      statPlants: 'plants',
+      unitPerHa: (val) => `${Math.round(val).toLocaleString('en-US')} plants per hectare`,
+      unitPerM2: (val) => `${Math.round(val).toLocaleString('en-US')} plants per sq m`,
+      unitPerAcre: (val) => `${Math.round(val).toLocaleString('en-US')} plants per acre`,
+      cancel: 'Cancel',
+      generate: 'Generate',
+      reportDoneTitle: 'Report generated',
       reportDoneBody: 'The processed data was saved (.txt and .kml).',
-      share: 'SHARE',
+      share: 'Share',
       ok: 'OK',
     },
   },

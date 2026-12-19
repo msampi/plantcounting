@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
-import type { ScreenName } from '../types/app';
+import type { Language, ScreenName } from '../types/app';
 
 const ICON_GYD = require('../assets/iconoGyD.png');
 const ICON_LANG = require('../assets/En2Sp02.png');
@@ -21,6 +21,7 @@ export type DrawerAction = 'Info' | 'Usuario' | 'Procesar' | 'Idioma' | 'Salir';
 interface NavigationDrawerProps {
   visible: boolean;
   currentScreen: ScreenName;
+  language: Language;
   strings: AppStrings;
   onClose: () => void;
   onSelect: (action: DrawerAction) => void;
@@ -29,6 +30,7 @@ interface NavigationDrawerProps {
 export function NavigationDrawer({
   visible,
   currentScreen,
+  language,
   strings,
   onClose,
   onSelect,
@@ -60,7 +62,7 @@ export function NavigationDrawer({
               return (
                 <TouchableOpacity
                   key={item.action}
-                  style={styles.itemRow}
+                  style={[styles.itemRow, isSelected && styles.itemRowOn]}
                   onPress={() => onSelect(item.action)}
                 >
                   <View style={styles.iconBox}>
@@ -81,6 +83,9 @@ export function NavigationDrawer({
                   <Text style={[styles.itemText, isSelected && styles.activeText]}>
                     {item.label}
                   </Text>
+                  {item.action === 'Idioma' ? (
+                    <Text style={styles.langMeta}>{language === 'es' ? 'ES' : 'EN'}</Text>
+                  ) : null}
                 </TouchableOpacity>
               );
             })}
@@ -112,19 +117,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 14,
+    marginHorizontal: 8,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 16,
     gap: 6,
+    borderRadius: 16,
+    backgroundColor: COLORS.greenSoft,
   },
   avatar: {
-    width: 56,
-    height: 56,
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     marginBottom: 4,
   },
   appTitle: {
-    fontSize: 19,
+    fontSize: 16,
     fontWeight: '700',
+    letterSpacing: -0.2,
     color: COLORS.textPrimary,
   },
   email: {
@@ -143,8 +154,13 @@ const styles = StyleSheet.create({
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    marginHorizontal: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  itemRowOn: {
+    backgroundColor: COLORS.greenSoft,
   },
   iconBox: {
     width: 32,
@@ -173,13 +189,19 @@ const styles = StyleSheet.create({
     height: 26,
   },
   itemText: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '500',
     color: COLORS.textPrimary,
   },
-  activeText: {
+  langMeta: {
+    fontSize: 12,
+    fontWeight: '600',
     color: COLORS.primary,
+  },
+  activeText: {
+    color: COLORS.greenInk,
     borderColor: COLORS.primary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

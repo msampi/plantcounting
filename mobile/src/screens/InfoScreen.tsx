@@ -12,8 +12,10 @@ interface InfoScreenProps {
 export function InfoScreen({ strings }: InfoScreenProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{strings.info.title}</Text>
-      <Image source={ICON_GYD} style={styles.logo} resizeMode="contain" />
+      <View style={styles.logoPlate}>
+        <Image source={ICON_GYD} style={styles.logo} resizeMode="cover" />
+      </View>
+      <Text style={styles.title}>{strings.appTitle}</Text>
       <Text style={styles.body}>{strings.info.body}</Text>
     </View>
   );
@@ -25,23 +27,40 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.screenBg,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 28,
+    paddingHorizontal: 28,
+    paddingBottom: 48,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    textAlign: 'center',
+  logoPlate: {
+    width: 92,
+    height: 92,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#142818',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2,
   },
   logo: {
-    width: 96,
-    height: 96,
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+  },
+  title: {
+    marginTop: 18,
+    fontSize: 20,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    color: COLORS.textPrimary,
+    textAlign: 'center',
   },
   body: {
-    fontSize: 18,
-    lineHeight: 28,
-    color: COLORS.textPrimary,
+    marginTop: 12,
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#3D4F44',
     textAlign: 'center',
   },
 });

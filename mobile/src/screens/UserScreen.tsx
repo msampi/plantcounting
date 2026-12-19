@@ -88,10 +88,8 @@ export function UserScreen({
     onValidate();
   };
 
-  const cropBtnText = profile.cultivo ? strings.user.crops[profile.cultivo] : strings.user.cropDefault;
-  const unitBtnText = profile.unidades
-    ? strings.user.units[profile.unidades]
-    : strings.user.unitsDefault;
+  const cropBtnText = profile.cultivo ? strings.user.crops[profile.cultivo] : '—';
+  const unitBtnText = profile.unidades ? strings.user.units[profile.unidades] : '—';
 
   return (
     <KeyboardAvoidingView
@@ -103,6 +101,7 @@ export function UserScreen({
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        <Text style={styles.group}>{strings.user.sectionOperator}</Text>
         <FieldInput
           label={strings.user.companyHint}
           helper={strings.user.companyHelper}
@@ -125,6 +124,7 @@ export function UserScreen({
           onChangeText={(t) => updateUpper('nombre', t)}
         />
 
+        <Text style={styles.group}>{strings.user.sectionPlot}</Text>
         <FieldInput
           label={strings.user.fieldHint}
           helper={strings.user.fieldHelper}
@@ -147,22 +147,30 @@ export function UserScreen({
           onChangeText={(t) => updateUpper('lote', t)}
         />
 
-        {/* Crop & Units Dropdown Buttons side by side (Conteo.kv: pos_hint .32 / .68) */}
+        <Text style={styles.group}>{strings.user.sectionMeasure}</Text>
         <View style={styles.dropdownRow}>
           <TouchableOpacity
-            style={[styles.dropdownBtn, errors.cultivo && styles.dropdownBtnError]}
+            style={[styles.selectBtn, errors.cultivo && styles.selectBtnError]}
             onPress={() => setCropModalOpen(true)}
           >
-            <Text style={styles.dropdownBtnText} numberOfLines={1}>
+            <Text style={styles.selectKicker}>{strings.user.cropDefault}</Text>
+            <Text
+              style={[styles.selectValue, !profile.cultivo && styles.selectPlaceholder]}
+              numberOfLines={1}
+            >
               {cropBtnText}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.dropdownBtn, errors.unidades && styles.dropdownBtnError]}
+            style={[styles.selectBtn, errors.unidades && styles.selectBtnError]}
             onPress={() => setUnitModalOpen(true)}
           >
-            <Text style={styles.dropdownBtnText} numberOfLines={1}>
+            <Text style={styles.selectKicker}>{strings.user.unitsDefault}</Text>
+            <Text
+              style={[styles.selectValue, !profile.unidades && styles.selectPlaceholder]}
+              numberOfLines={1}
+            >
               {unitBtnText}
             </Text>
           </TouchableOpacity>
@@ -186,8 +194,10 @@ export function UserScreen({
           }}
         />
 
+        <Text style={styles.group}>{strings.user.sectionContact}</Text>
         <FieldInput
           label={strings.user.phoneHint}
+          optional={strings.user.optional}
           helper={strings.user.phoneHelper}
           value={profile.telefono}
           keyboardType="phone-pad"
@@ -199,6 +209,7 @@ export function UserScreen({
 
         <FieldInput
           label={strings.user.emailHint}
+          optional={strings.user.optional}
           helper={strings.user.emailHelper}
           value={profile.mail}
           keyboardType="email-address"
@@ -211,20 +222,21 @@ export function UserScreen({
 
         {/* Bottom action buttons (Validar datos / Informe) */}
         <View style={styles.actionsRow}>
-          <TouchableOpacity style={styles.actionBtn} onPress={handleValidatePress}>
-            <Text style={styles.actionBtnText}>
+          <TouchableOpacity
+            style={[styles.actionBtn, isValidated && styles.actionBtnQuiet]}
+            onPress={handleValidatePress}
+          >
+            <Text style={[styles.actionBtnText, isValidated && styles.actionBtnQuietText]}>
               {isValidated ? strings.user.validated : strings.user.validate}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, !canGenerateReport && styles.actionBtnDisabled]}
+            style={[styles.actionBtnLine, canGenerateReport && styles.actionBtn]}
             disabled={!canGenerateReport}
             onPress={onGenerateReport}
           >
-            <Text
-              style={[styles.actionBtnText, !canGenerateReport && styles.actionBtnTextDisabled]}
-            >
+            <Text style={[styles.actionBtnLineText, canGenerateReport && styles.actionBtnText]}>
               {strings.user.report}
             </Text>
           </TouchableOpacity>
@@ -258,6 +270,7 @@ export function UserScreen({
 
 interface FieldInputProps {
   label: string;
+  optional?: string;
   helper: string;
   value: string;
   error?: boolean;
@@ -271,6 +284,7 @@ interface FieldInputProps {
 
 function FieldInput({
   label,
+  optional,
   helper,
   value,
   error,
@@ -283,16 +297,16 @@ function FieldInput({
 }: FieldInputProps) {
   return (
     <View style={styles.fieldWrap}>
-      {(focused || value.length > 0) && (
-        <Text style={[styles.floatingLabel, error && styles.errorText]}>{label}</Text>
-      )}
+      <Text style={[styles.fieldLabel, error && styles.errorText]}>
+        {label}
+        {optional ? <Text style={styles.optional}> {optional}</Text> : null}
+      </Text>
       <TextInput
         style={[
           styles.input,
           focused && styles.inputFocused,
           error && styles.inputError,
         ]}
-        placeholder={label}
         placeholderTextColor={error ? COLORS.error : COLORS.textSecondary}
         value={value}
         keyboardType={keyboardType}
@@ -317,92 +331,128 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 36,
-    paddingTop: 18,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     paddingBottom: 28,
-    gap: 10,
+  },
+  group: {
+    marginTop: 16,
+    marginBottom: 8,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
   fieldWrap: {
-    minHeight: 54,
-    justifyContent: 'flex-end',
+    marginBottom: 10,
   },
-  floatingLabel: {
-    fontSize: 11,
-    color: COLORS.primary,
-    marginBottom: 2,
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#3D4F44',
+    marginBottom: 4,
+  },
+  optional: {
+    fontWeight: '400',
+    color: '#8B998F',
   },
   input: {
-    borderBottomWidth: 1.5,
-    borderBottomColor: COLORS.border,
-    paddingVertical: 6,
+    height: 46,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
     fontSize: 15,
     color: COLORS.textPrimary,
   },
   inputFocused: {
-    borderBottomColor: COLORS.primary,
-    borderBottomWidth: 2,
+    borderColor: COLORS.primary,
+    borderWidth: 1.5,
   },
   inputError: {
-    borderBottomColor: COLORS.error,
-    borderBottomWidth: 2,
+    borderColor: COLORS.error,
+    borderWidth: 1.5,
   },
   helperText: {
     fontSize: 11,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
   },
   errorText: {
     color: COLORS.error,
   },
   dropdownRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginVertical: 8,
+    gap: 8,
+    marginBottom: 10,
   },
-  dropdownBtn: {
+  selectBtn: {
     flex: 1,
-    height: 44,
-    backgroundColor: COLORS.primary,
-    borderRadius: 4,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 3,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  dropdownBtnError: {
-    backgroundColor: COLORS.error,
+  selectBtnError: {
+    borderColor: COLORS.error,
+    borderWidth: 1.5,
   },
-  dropdownBtnText: {
-    color: COLORS.onPrimary,
-    fontSize: 14,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+  selectKicker: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+  },
+  selectValue: {
+    marginTop: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  selectPlaceholder: {
+    color: '#8B998F',
+    fontWeight: '500',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
+    gap: 8,
+    marginTop: 8,
   },
   actionBtn: {
     flex: 1,
     height: 48,
     backgroundColor: COLORS.primary,
-    borderRadius: 4,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 3,
   },
-  actionBtnDisabled: {
-    backgroundColor: COLORS.disabledBg,
-    elevation: 0,
+  actionBtnQuiet: {
+    backgroundColor: COLORS.greenSoft,
+  },
+  actionBtnLine: {
+    flex: 1,
+    height: 48,
+    backgroundColor: '#F7F8F6',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E4EBE4',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   actionBtnText: {
     color: COLORS.onPrimary,
     fontSize: 14,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: '600',
   },
-  actionBtnTextDisabled: {
+  actionBtnQuietText: {
+    color: COLORS.greenInk,
+  },
+  actionBtnLineText: {
     color: COLORS.disabledText,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

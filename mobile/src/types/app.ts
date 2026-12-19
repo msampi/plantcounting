@@ -21,6 +21,8 @@ export interface UserProfile {
 export interface CalibrationValues {
   /** Slider value 1..100 (legacy id_slider_centros, default 50 -> normalized 0.5) */
   distanceSlider: number;
+  /** Slider value 10..100 (% of inter-row spacing covered by each furrow reading corridor) */
+  readingAreaSlider: number;
   /** Slider value 0.25..3.0 (legacy id_slider_size, default 1.0) */
   sizeSlider: number;
 }
@@ -62,7 +64,13 @@ export interface FrameOverlayState {
   xCentro: number;
   yCentro: number;
   xBarritas: number;
+  corridorHalfWidth: number;
+  leftCorridorMinX: number;
+  leftCorridorMaxX: number;
+  rightCorridorMinX: number;
+  rightCorridorMaxX: number;
   anchoMin: number;
+  areaMin: number;
   distEntreSurcosPX: number;
   boxes: BoundingBox[];
   contours: ContourPolyline[];
@@ -77,6 +85,8 @@ export interface FrameOverlayState {
 export interface DebugSettings {
   enabled: boolean;
   showMask: boolean;
+  /** When true, tall merged blobs (> 2x blue square) estimate multiple clustered plants */
+  splitMergedPlants: boolean;
   /** Exact legacy default: 40 (iLowH_verde in pdi.py) */
   lowHCount: number;
   /** Exact legacy default: 20 (iLowH_amaVerde in pdi.py) */
@@ -104,12 +114,14 @@ export const DEFAULT_PROFILE: UserProfile = {
 
 export const DEFAULT_CALIBRATION: CalibrationValues = {
   distanceSlider: 50,
+  readingAreaSlider: 60,
   sizeSlider: 1.0,
 };
 
 export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
   enabled: false,
   showMask: false,
+  splitMergedPlants: false,
   lowHCount: 25,
   lowHCalibrate: 25,
   highH: 80,

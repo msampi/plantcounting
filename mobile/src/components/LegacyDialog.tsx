@@ -8,10 +8,16 @@ export interface DialogAction {
   onPress: () => void;
 }
 
+export interface DialogStat {
+  value: string;
+  label: string;
+}
+
 interface LegacyDialogProps {
   visible: boolean;
   title: string;
   message: string;
+  stats?: DialogStat[];
   actions?: DialogAction[];
   onRequestClose?: () => void;
 }
@@ -20,6 +26,7 @@ export function LegacyDialog({
   visible,
   title,
   message,
+  stats,
   actions = [],
   onRequestClose,
 }: LegacyDialogProps) {
@@ -35,27 +42,33 @@ export function LegacyDialog({
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
 
+          {stats && stats.length > 0 && (
+            <View style={styles.stats}>
+              {stats.map((stat) => (
+                <View key={stat.label} style={styles.stat}>
+                  <Text style={styles.statValue}>{stat.value}</Text>
+                  <Text style={styles.statLabel}>{stat.label}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
           {actions.length > 0 && (
             <View style={styles.actionsRow}>
-              {actions.map((act) => (
-                <TouchableOpacity
-                  key={act.label}
-                  onPress={act.onPress}
-                  style={[
-                    styles.button,
-                    act.variant === 'raised' ? styles.raisedBtn : styles.flatBtn,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.btnText,
-                      act.variant === 'raised' ? styles.raisedText : styles.flatText,
-                    ]}
+              {actions.map((act, index) => {
+                const isPrimary = index === actions.length - 1;
+                return (
+                  <TouchableOpacity
+                    key={act.label}
+                    onPress={act.onPress}
+                    style={[styles.button, isPrimary ? styles.primaryBtn : styles.quietBtn]}
                   >
-                    {act.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text style={[styles.btnText, isPrimary ? styles.primaryText : styles.quietText]}>
+                      {act.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           )}
         </View>
@@ -67,61 +80,88 @@ export function LegacyDialog({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(10, 18, 12, 0.46)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: 22,
   },
   card: {
     width: '100%',
     maxWidth: 340,
     backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    padding: 20,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 14,
     elevation: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 12 },
   },
   title: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.2,
     color: COLORS.textPrimary,
-    marginBottom: 10,
   },
   message: {
-    fontSize: 15,
+    fontSize: 14,
+    color: '#3D4F44',
+    lineHeight: 20,
+    marginTop: 8,
+  },
+  stats: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+  },
+  stat: {
+    flex: 1,
+    backgroundColor: COLORS.greenSoft,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: -0.3,
+    color: COLORS.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 10,
     color: COLORS.textSecondary,
-    lineHeight: 22,
+    textAlign: 'center',
   },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: 20,
-    gap: 10,
+    marginTop: 16,
+    gap: 8,
   },
   button: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
   },
-  flatBtn: {
-    backgroundColor: 'transparent',
+  quietBtn: {
+    backgroundColor: COLORS.greenSoft,
   },
-  raisedBtn: {
+  primaryBtn: {
     backgroundColor: COLORS.primary,
-    elevation: 2,
   },
   btnText: {
     fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    fontWeight: '600',
   },
-  flatText: {
-    color: COLORS.primary,
+  quietText: {
+    color: COLORS.greenInk,
   },
-  raisedText: {
+  primaryText: {
     color: COLORS.onPrimary,
   },
 });

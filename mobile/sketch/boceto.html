@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plant Counting — boceto móvil</title>
+  <style>
+    :root {
+      --green: #1c7a3d;
+      --green-deep: #124f28;
+      --green-ink: #0f3d1f;
+      --green-soft: #e7f4eb;
+      --ink: #17211b;
+      --muted: #5c6b61;
+      --bg: #f3f6f3;
+      --line: #dce3dc;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255, 255, 255, 0.85), transparent 55%),
+        #e4ebe3;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    .intro {
+      max-width: 920px;
+      padding: 36px 40px 8px;
+    }
+
+    .intro p.kicker {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green-ink);
+    }
+
+    .intro h1 {
+      margin: 6px 0 0;
+      font-size: 32px;
+      letter-spacing: -0.03em;
+      font-weight: 600;
+    }
+
+    .intro .lead {
+      margin: 12px 0 0;
+      max-width: 68ch;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #314238;
+    }
+
+    .principles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .principles li {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(20, 50, 30, 0.08);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: #24402c;
+    }
+
+    .board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px 28px;
+      align-items: flex-start;
+      padding: 28px 40px 72px;
+    }
+
+    figure { margin: 0; }
+
+    figcaption {
+      width: 332px;
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #3e5144;
+    }
+
+    figcaption strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .device {
+      width: 332px;
+      height: 704px;
+      padding: 8px;
+      border-radius: 38px;
+      background: #101814;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 24px 48px rgba(22, 40, 26, 0.16);
+    }
+
+    .screen {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 30px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .screen::after {
+      content: "";
+      position: absolute;
+      z-index: 6;
+      left: 50%;
+      bottom: 6px;
+      width: 112px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(20, 40, 24, 0.2);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .bar {
+      flex: none;
+      background: var(--green-deep);
+      color: #fff;
+    }
+
+    .status {
+      height: 28px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 18px 1px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .titlebar {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px 6px 4px;
+    }
+
+    .titlebar h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: #fff;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .camera {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: radial-gradient(120% 90% at 50% 28%, #1d6a36 0%, #123d20 58%, #0c2816 100%);
+      overflow: hidden;
+    }
+
+    .live-scene, .guides, .vignette { position: absolute; inset: 0; }
+
+    .rows {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.3), transparent 16%, transparent 72%, rgba(0, 0, 0, 0.38)),
+        repeating-linear-gradient(
+          90deg,
+          #102616 0px,
+          #17381f 14px,
+          #246338 28px,
+          #327a42 40px,
+          #246338 52px,
+          #17381f 64px,
+          #102616 76px
+        );
+    }
+
+    .guides { width: 100%; height: 100%; }
+
+    .g-count { display: none; }
+    .device.is-counting .g-cal { display: none; }
+    .device.is-counting .g-count { display: block; }
+    .device.is-idle .live-scene { display: none; }
+
+    .vignette {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.2));
+      pointer-events: none;
+    }
+
+    .idle-scene {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .device.is-idle .idle-scene { display: flex; }
+
+    .idle-mark {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .idle-scene strong {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .idle-scene p {
+      max-width: 220px;
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .gps, .dbg, .count-chip {
+      position: absolute;
+      z-index: 3;
+      color: #fff;
+      background: rgba(8, 18, 12, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .gps {
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 7px 10px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gps .k {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      opacity: 0.72;
+    }
+
+    .dbg {
+      top: 10px;
+      right: 10px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .fps { display: none; font-weight: 500; opacity: 0.8; }
+    .device:not(.is-idle) .fps { display: inline; }
+
+    .count-chip {
+      left: 50%;
+      bottom: 22px;
+      display: none;
+      align-items: baseline;
+      gap: 6px;
+      padding: 7px 14px 8px;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .device.is-counting .count-chip { display: flex; }
+    .device.is-dialog .count-chip { visibility: hidden; }
+
+    .count-chip b {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .count-chip span { font-size: 12px; opacity: 0.86; }
+
+    .sheet {
+      position: relative;
+      z-index: 2;
+      flex: none;
+      margin-top: -18px;
+      padding: 14px 16px 18px;
+      border-radius: 22px 22px 0 0;
+      background: #fff;
+      box-shadow: 0 -12px 28px rgba(8, 20, 12, 0.14);
+    }
+
+    .slider-block { margin-bottom: 4px; }
+    .device.is-counting .slider-block { pointer-events: none; }
+    .device.is-counting .slider-top,
+    .device.is-counting .slider-top b { color: #8b998f; }
+    .device.is-counting input[type="range"]::-webkit-slider-runnable-track { background: #d5ddd6; }
+    .device.is-counting input[type="range"]::-webkit-slider-thumb { border-color: #b7c3ba; }
+    .device.is-counting input[type="range"]::-moz-range-track { background: #d5ddd6; }
+    .device.is-counting input[type="range"]::-moz-range-progress { background: #c5cfc8; }
+    .device.is-counting input[type="range"]::-moz-range-thumb { border-color: #b7c3ba; }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 500;
+      color: #24362b;
+    }
+
+    .slider-top b {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--green-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      background: transparent;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--green) var(--p, 50%), #d7dfd8 var(--p, 50%));
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--green);
+      box-shadow: 0 1px 2px rgba(16, 32, 20, 0.18);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border: 0;
+      border-radius: 99px;
+      background: #d7dfd8;
+    }
+
+    input[type="range"]::-moz-range-progress {
+      height: 4px;
+      border-radius: 99px;
+      background: var(--green);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--green);
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:hover { background: #176b34; }
+    .btn-quiet { background: var(--green-soft); color: var(--green-ink); }
+    .btn-quiet:hover { background: #dcf0e3; }
+
+    .lbl-idle, .lbl-stop { display: none; }
+    .device.is-idle .lbl-live { display: none; }
+    .device.is-idle .lbl-idle { display: inline; }
+    .device.is-counting .lbl-start { display: none; }
+    .device.is-counting .lbl-stop { display: inline; }
+
+    .device.is-idle .btn-count {
+      background: #eef1ee;
+      color: #a3aea6;
+    }
+
+    .scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 14px 16px 28px;
+    }
+
+    .scroll::-webkit-scrollbar { width: 0; }
+
+    .group {
+      margin: 16px 0 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .group:first-child { margin-top: 2px; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+
+    .field > span, .sel-kicker {
+      font-size: 12px;
+      font-weight: 500;
+      color: #3d4f44;
+    }
+
+    .field i {
+      font-style: normal;
+      font-weight: 400;
+      color: #8b998f;
+    }
+
+    .field input, .select-btn {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .field input {
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+    }
+
+    .field input:focus, .select-btn:focus-visible {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(28, 122, 61, 0.15);
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .select { position: relative; }
+
+    .select-btn {
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      padding: 7px 28px 8px 12px;
+      text-align: left;
+    }
+
+    .sel-value { font-size: 15px; font-weight: 600; }
+
+    .chev {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      color: var(--muted);
+      transform: translateY(-50%);
+    }
+
+    .menu {
+      position: absolute;
+      z-index: 8;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      display: none;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(16, 32, 20, 0.14);
+    }
+
+    .menu.open { display: block; }
+
+    .menu button {
+      width: 100%;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .menu button[aria-selected="true"], .menu button:hover {
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-line {
+      background: #fff;
+      color: var(--green-ink);
+      border: 1px solid #cfe0d3;
+    }
+
+    .btn-report:disabled {
+      background: #f7f8f6;
+      color: #a3aea6;
+      border-color: #e4ebe4;
+      cursor: default;
+    }
+
+    .v-yes { display: none; }
+    .device.is-validated .v-no { display: none; }
+    .device.is-validated .v-yes { display: inline; }
+    .device.is-validated .btn-validate {
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+    .device.is-validated .btn-report:disabled,
+    .device.is-validated .btn-report {
+      background: var(--green);
+      color: #fff;
+      border-color: transparent;
+      cursor: pointer;
+    }
+
+    .about {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 28px 48px;
+      text-align: center;
+      background:
+        radial-gradient(80% 46% at 50% 18%, rgba(28, 122, 61, 0.09), transparent 70%),
+        var(--bg);
+    }
+
+    .logo-plate {
+      width: 92px;
+      height: 92px;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(20, 40, 24, 0.06);
+    }
+
+    .logo-plate img, .drawer-head img {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      object-fit: cover;
+    }
+
+    .about h2 {
+      margin: 18px 0 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .about p {
+      margin: 12px 0 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #3d4f44;
+    }
+
+    .drawer-layer, .dialog-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: none;
+    }
+
+    .device.is-drawer .drawer-layer { display: block; }
+
+    .drawer-layer { background: rgba(10, 18, 12, 0.42); }
+
+    .drawer {
+      width: 80%;
+      height: 100%;
+      padding: 16px 10px;
+      background: #fff;
+      box-shadow: 8px 0 28px rgba(0, 0, 0, 0.12);
+    }
+
+    .drawer-head {
+      margin-bottom: 8px;
+      padding: 14px 12px 16px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #e7f4eb, #fff 78%);
+    }
+
+    .drawer-head img { width: 52px; height: 52px; border-radius: 14px; }
+
+    .drawer-head strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .drawer-head em {
+      display: block;
+      margin-top: 3px;
+      font-style: normal;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 2px 0;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 15px;
+      text-align: left;
+    }
+
+    .nav-item svg { flex: none; color: #4d6154; }
+    .nav-item.on {
+      background: var(--green-soft);
+      color: var(--green-ink);
+      font-weight: 600;
+    }
+    .nav-item.on svg { color: var(--green); }
+
+    .item-meta {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .dialog-layer {
+      z-index: 18;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(10, 18, 12, 0.46);
+    }
+
+    .device.is-dialog .dialog-layer { display: flex; }
+
+    .card {
+      width: 100%;
+      padding: 18px 16px 14px;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .card .lead {
+      margin: 8px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #3d4f44;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .stats div {
+      padding: 10px 4px;
+      border-radius: 12px;
+      background: var(--green-soft);
+      text-align: center;
+    }
+
+    .stats b {
+      display: block;
+      font-size: 14px;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats span {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .path {
+      margin: 10px 0 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .dialog-actions .btn {
+      height: 40px;
+      flex: 0 0 auto;
+      padding: 0 14px;
+    }
+
+    .dialog-done { display: none; }
+    .device.is-done .dialog-ask { display: none; }
+    .device.is-done .dialog-done { display: block; }
+  </style>
+</head>
+<body>
+  <header class="intro">
+    <p class="kicker">Boceto · pantallas móviles</p>
+    <h1>Plant Counting G&amp;D</h1>
+    <p class="lead">
+      La navegación queda igual: Procesar, Usuario e Info. El verde de la marca sigue, en un tono más profundo.
+      La cámara ocupa la pantalla y los controles se apoyan en una hoja blanca, con el número de cada ajuste a la vista.
+      GPS y conteo se leen en chips. El formulario muestra el rótulo siempre, y cultivo y unidades son selectores.
+      Las barras, los cuadrados y la línea de conteo siguen como están: son la medición.
+    </p>
+    <ul class="principles">
+      <li>Hoja blanca sobre la cámara</li>
+      <li>GPS y conteo en chips</li>
+      <li>Un botón primario y otro suave</li>
+      <li>Campos con rótulo visible</li>
+      <li>Marcas de medición intactas</li>
+    </ul>
+  </header>
+
+  <main class="board" id="board"></main>
+
+  <template id="tpl-process">
+    <div class="screen">
+      <header class="bar">
+        <div class="status">
+          <span>9:41</span>
+          <span class="status-icons" aria-hidden="true">
+            <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4" y="4" width="3" height="8" rx="0.6"/><rect x="8" y="2" width="3" height="10" rx="0.6"/><rect x="12" y="0" width="3" height="12" rx="0.6"/></svg>
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.6" y="0.6" width="18" height="10.8" rx="2.2" stroke="currentColor"/><rect x="2" y="2" width="12" height="8" rx="1" fill="currentColor"/><rect x="19.5" y="3.5" width="1.6" height="5" rx="0.5" fill="currentColor"/></svg>
+          </span>
+        </div>
+        <div class="titlebar">
+          <button class="icon-btn" type="button" data-action="menu" aria-label="Menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <h1>Plant Counting G&amp;D</h1>
+        </div>
+      </header>
+
+      <div class="camera">
+        <div class="live-scene">
+          <div class="rows"></div>
+          <div class="vignette"></div>
+          <svg class="guides" viewBox="0 0 480 640" preserveAspectRatio="xMidYMid slice">
+            <g class="photo">
+              <!-- Surco izquierdo (x ≈ 120) — incluye planta con hoja que sobresale de la línea punteada -->
+              <ellipse cx="122" cy="172" rx="28" ry="16" fill="#2f8a3c"/>
+              <ellipse cx="138" cy="166" rx="16" ry="10" fill="#57b35c"/>
+              <ellipse cx="118" cy="272" rx="34" ry="16" fill="#267a34"/>
+              <ellipse cx="164" cy="272" rx="36" ry="11" fill="#46a34e"/>
+              <ellipse cx="124" cy="378" rx="24" ry="15" fill="#339443"/>
+              <ellipse cx="120" cy="496" rx="24" ry="14" fill="#2c863c"/>
+              <!-- Surco derecho (x ≈ 360) -->
+              <ellipse cx="358" cy="186" rx="26" ry="15" fill="#2f8a3c"/>
+              <ellipse cx="362" cy="296" rx="24" ry="15" fill="#339443"/>
+              <ellipse cx="354" cy="396" rx="26" ry="15" fill="#267a34"/>
+              <ellipse cx="360" cy="508" rx="24" ry="14" fill="#2c863c"/>
+              <!-- Yuyo verde en el entresurco (centro x = 240) — debe ignorarse -->
+              <ellipse cx="240" cy="336" rx="20" ry="13" fill="#42a84a"/>
+            </g>
+            <g class="g-corridors">
+              <rect data-corridor="mask-l" x="0" y="0" width="48" height="640" fill="#08140c" fill-opacity="0.34"/>
+              <rect data-corridor="mask-m" x="192" y="0" width="96" height="640" fill="#08140c" fill-opacity="0.34"/>
+              <rect data-corridor="mask-r" x="432" y="0" width="48" height="640" fill="#08140c" fill-opacity="0.34"/>
+              <line data-corridor="line-ll" x1="48" y1="0" x2="48" y2="640" stroke="#ffffff" stroke-width="2" stroke-opacity="0.88" stroke-dasharray="10,8"/>
+              <line data-corridor="line-lr" x1="192" y1="0" x2="192" y2="640" stroke="#ffffff" stroke-width="2" stroke-opacity="0.88" stroke-dasharray="10,8"/>
+              <line data-corridor="line-rl" x1="288" y1="0" x2="288" y2="640" stroke="#ffffff" stroke-width="2" stroke-opacity="0.88" stroke-dasharray="10,8"/>
+              <line data-corridor="line-rr" x1="432" y1="0" x2="432" y2="640" stroke="#ffffff" stroke-width="2" stroke-opacity="0.88" stroke-dasharray="10,8"/>
+            </g>
+            <g class="g-cal">
+              <ellipse data-plant-cx="126" cx="126" cy="170" rx="34" ry="20" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="142" cx="142" cy="272" rx="60" ry="20" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="124" cx="124" cy="378" rx="28" ry="18" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="120" cx="120" cy="496" rx="28" ry="17" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="358" cx="358" cy="186" rx="30" ry="19" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="362" cx="362" cy="296" rx="28" ry="18" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="354" cx="354" cy="396" rx="30" ry="18" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="360" cx="360" cy="508" rx="28" ry="17" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <ellipse data-plant-cx="240" cx="240" cy="336" rx="23" ry="16" fill="#f0a050" fill-opacity="0.18" stroke="#f0a050" stroke-width="2"/>
+              <line data-cal="bar-l" x1="120" y1="240" x2="120" y2="400" stroke="#e23b32" stroke-width="10" stroke-linecap="round" opacity="0.72"/>
+              <line data-cal="bar-r" x1="360" y1="240" x2="360" y2="400" stroke="#e23b32" stroke-width="10" stroke-linecap="round" opacity="0.72"/>
+              <rect data-cal="sq-l" x="90" y="290" width="60" height="60" rx="3" fill="none" stroke="#2f6dff" stroke-width="4" opacity="0.82"/>
+              <rect data-cal="sq-r" x="330" y="290" width="60" height="60" rx="3" fill="none" stroke="#2f6dff" stroke-width="4" opacity="0.82"/>
+              <rect data-cal="sq-min-l" x="105" y="305" width="30" height="30" rx="2" fill="none" stroke="#2f6dff" stroke-width="2" stroke-dasharray="6,5" opacity="0.78"/>
+              <rect data-cal="sq-min-r" x="345" y="305" width="30" height="30" rx="2" fill="none" stroke="#2f6dff" stroke-width="2" stroke-dasharray="6,5" opacity="0.78"/>
+            </g>
+            <g class="g-count">
+              <ellipse data-plant-cx="126" cx="126" cy="170" rx="34" ry="20" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="142" cx="142" cy="272" rx="60" ry="20" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="124" cx="124" cy="378" rx="28" ry="18" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="120" cx="120" cy="496" rx="28" ry="17" fill="#e23b32" fill-opacity="0.22" stroke="#e23b32" stroke-width="2.5"/>
+              <ellipse data-plant-cx="358" cx="358" cy="186" rx="30" ry="19" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="362" cx="362" cy="296" rx="28" ry="18" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="354" cx="354" cy="396" rx="30" ry="18" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <ellipse data-plant-cx="360" cx="360" cy="508" rx="28" ry="17" fill="#e23b32" fill-opacity="0.22" stroke="#e23b32" stroke-width="2.5"/>
+              <ellipse data-plant-cx="240" cx="240" cy="336" rx="23" ry="16" fill="#f2d230" fill-opacity="0.16" stroke="#f2d230" stroke-width="2.5"/>
+              <line x1="0" y1="480" x2="480" y2="480" stroke="#2f6dff" stroke-width="3" opacity="0.8"/>
+              <line data-count="bar-l" x1="120" y1="450" x2="120" y2="510" stroke="#e23b32" stroke-width="14" stroke-linecap="round" opacity="0.72"/>
+              <line data-count="bar-r" x1="360" y1="450" x2="360" y2="510" stroke="#e23b32" stroke-width="14" stroke-linecap="round" opacity="0.72"/>
+            </g>
+          </svg>
+        </div>
+        <div class="idle-scene">
+          <div class="idle-mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8.5V7a2 2 0 0 1 2-2h2.2M15.8 5H18a2 2 0 0 1 2 2v1.5M20 15.5V17a2 2 0 0 1-2 2h-2.2M8.2 19H6a2 2 0 0 1-2-2v-1.5"/><circle cx="12" cy="12" r="3.2"/></svg>
+          </div>
+          <strong>Cámara detenida</strong>
+          <p>Iniciá para encuadrar el surco y calibrar distancia y tamaño.</p>
+        </div>
+        <div class="gps">
+          <span class="k">GPS</span>
+          <span>-32.944821</span>
+          <span>-60.650341</span>
+        </div>
+        <div class="dbg">DBG<span class="fps"> · 18</span></div>
+        <div class="count-chip"><b>128</b><span>plantas</span></div>
+      </div>
+
+      <div class="sheet">
+        <div class="slider-block">
+          <div class="slider-top"><span>Ajustar distancia</span><b data-readout="dist">50</b></div>
+          <input type="range" min="1" max="100" step="1" value="50" data-kind="dist" aria-label="Ajustar distancia" />
+        </div>
+        <div class="slider-block">
+          <div class="slider-top"><span>Área de lectura</span><b data-readout="area">60%</b></div>
+          <input type="range" min="10" max="100" step="1" value="60" data-kind="area" aria-label="Área de lectura" />
+        </div>
+        <div class="slider-block">
+          <div class="slider-top"><span>Tamaño de planta</span><b data-readout="size">1.00</b></div>
+          <input type="range" min="0.25" max="3" step="0.05" value="1" data-kind="size" aria-label="Tamaño de planta" />
+        </div>
+        <div class="btns">
+          <button class="btn btn-quiet" type="button" data-action="camera">
+            <span class="lbl-live">Detener la cámara</span>
+            <span class="lbl-idle">Iniciar cámara<br>y calibrar</span>
+          </button>
+          <button class="btn btn-primary btn-count" type="button" data-action="count">
+            <span class="lbl-start">Contar</span>
+            <span class="lbl-stop">Finalizar conteo</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-layer">
+        <aside class="drawer">
+          <div class="drawer-head">
+            <img src="../src/assets/iconoGyD.png" alt="G&amp;D" />
+            <strong>Plant Counting G&amp;D</strong>
+            <em>mdelbuono@estudiogyd.com.ar</em>
+          </div>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>Info</button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" stroke-linecap="round"/></svg>Usuario</button>
+          <button class="nav-item on" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Procesar</button>
+          <button class="nav-item" type="button" data-action="nav">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M3 12h18M12 4c2.2 2.4 3.2 5.2 3.2 8S14.2 17.6 12 20c-2.2-2.4-3.2-5.2-3.2-8S9.8 6.4 12 4z"/></svg>
+            Idioma
+            <span class="item-meta">ES</span>
+          </button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 7V5H5v14h5v-2"/><path d="M10 12h9M16 8l4 4-4 4"/></svg>Salir</button>
+        </aside>
+        <div data-action="close" style="position:absolute;inset:0 0 0 80%"></div>
+      </div>
+
+      <div class="dialog-layer">
+        <div class="card">
+          <div class="dialog-ask">
+            <h3>Generar el informe</h3>
+            <p class="lead">Se computaron 57.320 plantas por hectárea.</p>
+            <div class="stats">
+              <div><b>57.320</b><span>plantas / ha</span></div>
+              <div><b>42.80</b><span>metros</span></div>
+              <div><b>128</b><span>plantas</span></div>
+            </div>
+            <div class="dialog-actions">
+              <button class="btn btn-quiet" type="button" data-action="cancel-dialog">Cancelar</button>
+              <button class="btn btn-primary" type="button" data-action="generate">Generar</button>
+            </div>
+          </div>
+          <div class="dialog-done">
+            <h3>Informe generado</h3>
+            <p class="lead">Se guardaron los datos procesados (.txt y .kml).</p>
+            <p class="path">La_Esperanza_12_Norte.txt</p>
+            <div class="dialog-actions">
+              <button class="btn btn-quiet" type="button" data-action="share">Compartir</button>
+              <button class="btn btn-primary" type="button" data-action="ok-dialog">OK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-user">
+    <div class="screen">
+      <header class="bar">
+        <div class="status">
+          <span>9:41</span>
+          <span class="status-icons" aria-hidden="true">
+            <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4" y="4" width="3" height="8" rx="0.6"/><rect x="8" y="2" width="3" height="10" rx="0.6"/><rect x="12" y="0" width="3" height="12" rx="0.6"/></svg>
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.6" y="0.6" width="18" height="10.8" rx="2.2" stroke="currentColor"/><rect x="2" y="2" width="12" height="8" rx="1" fill="currentColor"/><rect x="19.5" y="3.5" width="1.6" height="5" rx="0.5" fill="currentColor"/></svg>
+          </span>
+        </div>
+        <div class="titlebar">
+          <button class="icon-btn" type="button" data-action="menu" aria-label="Menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <h1>Plant Counting G&amp;D</h1>
+        </div>
+      </header>
+      <div class="scroll">
+        <p class="group">Operador</p>
+        <label class="field"><span>Empresa</span><input value="Estudio G&amp;D" /></label>
+        <label class="field"><span>Nombre y apellido</span><input value="María del Buono" /></label>
+        <p class="group">Parcela</p>
+        <label class="field"><span>Nombre del campo</span><input value="La Esperanza" /></label>
+        <label class="field"><span>Nombre o número de lote</span><input value="12 Norte" /></label>
+        <p class="group">Medición</p>
+        <div class="pair">
+          <div class="select">
+            <button class="select-btn" type="button" data-action="pick">
+              <span class="sel-kicker">Cultivo</span>
+              <span class="sel-value">Maíz</span>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="menu">
+              <button type="button" data-action="choose" data-value="Maíz" aria-selected="true">Maíz</button>
+              <button type="button" data-action="choose" data-value="Soja">Soja</button>
+              <button type="button" data-action="choose" data-value="Girasol">Girasol</button>
+              <button type="button" data-action="choose" data-value="Sorgo">Sorgo</button>
+            </div>
+          </div>
+          <div class="select">
+            <button class="select-btn" type="button" data-action="pick">
+              <span class="sel-kicker">Unidades</span>
+              <span class="sel-value">Hectáreas</span>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="menu">
+              <button type="button" data-action="choose" data-value="Hectáreas" aria-selected="true">Hectáreas</button>
+              <button type="button" data-action="choose" data-value="Acres">Acres</button>
+              <button type="button" data-action="choose" data-value="Metros²">Metros²</button>
+            </div>
+          </div>
+        </div>
+        <label class="field"><span>Distancia entre surcos (cm)</span><input value="53" inputmode="numeric" /></label>
+        <p class="group">Contacto</p>
+        <label class="field"><span>Teléfono <i>opcional</i></span><input value="+54 341 555 0142" /></label>
+        <label class="field"><span>E-mail <i>opcional</i></span><input value="maria@estudiogyd.com.ar" /></label>
+        <div class="actions">
+          <button class="btn btn-primary btn-validate" type="button" data-action="validate">
+            <span class="v-no">Validar datos</span>
+            <span class="v-yes">Validado</span>
+          </button>
+          <button class="btn btn-line btn-report" type="button" data-action="report" disabled>Informe</button>
+        </div>
+      </div>
+
+      <div class="drawer-layer">
+        <aside class="drawer">
+          <div class="drawer-head">
+            <img src="../src/assets/iconoGyD.png" alt="G&amp;D" />
+            <strong>Plant Counting G&amp;D</strong>
+            <em>mdelbuono@estudiogyd.com.ar</em>
+          </div>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>Info</button>
+          <button class="nav-item on" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" stroke-linecap="round"/></svg>Usuario</button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Procesar</button>
+          <button class="nav-item" type="button" data-action="nav">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M3 12h18M12 4c2.2 2.4 3.2 5.2 3.2 8S14.2 17.6 12 20c-2.2-2.4-3.2-5.2-3.2-8S9.8 6.4 12 4z"/></svg>
+            Idioma
+            <span class="item-meta">ES</span>
+          </button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 7V5H5v14h5v-2"/><path d="M10 12h9M16 8l4 4-4 4"/></svg>Salir</button>
+        </aside>
+        <div data-action="close" style="position:absolute;inset:0 0 0 80%"></div>
+      </div>
+
+      <div class="dialog-layer">
+        <div class="card">
+          <h3>Informe generado</h3>
+          <p class="lead">Se guardaron los datos procesados (.txt y .kml).</p>
+          <p class="path">La_Esperanza_12_Norte.txt</p>
+          <div class="dialog-actions">
+            <button class="btn btn-quiet" type="button" data-action="share">Compartir</button>
+            <button class="btn btn-primary" type="button" data-action="ok-dialog">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-info">
+    <div class="screen">
+      <header class="bar">
+        <div class="status">
+          <span>9:41</span>
+          <span class="status-icons" aria-hidden="true">
+            <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4" y="4" width="3" height="8" rx="0.6"/><rect x="8" y="2" width="3" height="10" rx="0.6"/><rect x="12" y="0" width="3" height="12" rx="0.6"/></svg>
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.6" y="0.6" width="18" height="10.8" rx="2.2" stroke="currentColor"/><rect x="2" y="2" width="12" height="8" rx="1" fill="currentColor"/><rect x="19.5" y="3.5" width="1.6" height="5" rx="0.5" fill="currentColor"/></svg>
+          </span>
+        </div>
+        <div class="titlebar">
+          <button class="icon-btn" type="button" data-action="menu" aria-label="Menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <h1>Plant Counting G&amp;D</h1>
+        </div>
+      </header>
+      <div class="about">
+        <div class="logo-plate"><img src="../src/assets/iconoGyD.png" alt="G&amp;D" /></div>
+        <h2>Plant Counting G&amp;D</h2>
+        <p>Esta aplicación tiene como objetivo brindar una solución tecnológica para la tarea de conteo de plantas en surcos de una parcela particular.</p>
+      </div>
+      <div class="drawer-layer">
+        <aside class="drawer">
+          <div class="drawer-head">
+            <img src="../src/assets/iconoGyD.png" alt="G&amp;D" />
+            <strong>Plant Counting G&amp;D</strong>
+            <em>mdelbuono@estudiogyd.com.ar</em>
+          </div>
+          <button class="nav-item on" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>Info</button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" stroke-linecap="round"/></svg>Usuario</button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Procesar</button>
+          <button class="nav-item" type="button" data-action="nav">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M3 12h18M12 4c2.2 2.4 3.2 5.2 3.2 8S14.2 17.6 12 20c-2.2-2.4-3.2-5.2-3.2-8S9.8 6.4 12 4z"/></svg>
+            Idioma
+            <span class="item-meta">ES</span>
+          </button>
+          <button class="nav-item" type="button" data-action="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 7V5H5v14h5v-2"/><path d="M10 12h9M16 8l4 4-4 4"/></svg>Salir</button>
+        </aside>
+        <div data-action="close" style="position:absolute;inset:0 0 0 80%"></div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const specs = [
+      {
+        tpl: "tpl-process",
+        state: "",
+        title: "Calibrar",
+        text: "La cámara sigue arriba. Los ajustes bajan a una hoja blanca y el GPS se lee en un chip.",
+      },
+      {
+        tpl: "tpl-process",
+        state: "is-counting",
+        title: "Contando",
+        text: "El total va en un chip. Finalizar abre las tres cifras y desde ahí se confirma el informe.",
+      },
+      {
+        tpl: "tpl-user",
+        state: "",
+        title: "Usuario",
+        text: "Mismos campos, mismo orden. Cultivo y unidades se eligen en un selector. Informe se habilita al validar.",
+      },
+      {
+        tpl: "tpl-info",
+        state: "",
+        title: "Info",
+        text: "El mismo texto, con el isotipo apoyado y el párrafo en una medida cómoda.",
+      },
+    ];
+
+    const board = document.getElementById("board");
+
+    function paintRange(input) {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const val = Number(input.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      input.style.setProperty("--p", pct + "%");
+      const readout = input.closest(".slider-block").querySelector("b");
+      if (input.dataset.kind === "size") {
+        readout.textContent = val.toFixed(2);
+      } else if (input.dataset.kind === "area") {
+        readout.textContent = Math.round(val) + "%";
+      } else {
+        readout.textContent = String(Math.round(val));
+      }
+      const device = input.closest(".device");
+      if (device) syncGuides(device);
+    }
+
+    function syncGuides(device) {
+      const distInput = device.querySelector('input[data-kind="dist"]');
+      const areaInput = device.querySelector('input[data-kind="area"]');
+      const sizeInput = device.querySelector('input[data-kind="size"]');
+      if (!distInput || !areaInput || !sizeInput) return;
+
+      const width = 480;
+      const xCentro = 240;
+      const yCentro = 320;
+      const xBarritas = Math.trunc(xCentro * (Number(distInput.value) / 100));
+      const areaNorm = Number(areaInput.value) / 100;
+      const halfW = xBarritas > 0 ? Math.min(xBarritas, Math.max(1, Math.trunc(xBarritas * areaNorm))) : 0;
+      const leftX = xCentro - xBarritas;
+      const rightX = xCentro + xBarritas;
+      const lMin = Math.max(0, leftX - halfW);
+      const lMax = Math.min(xCentro, leftX + halfW);
+      const rMin = Math.max(xCentro, rightX - halfW);
+      const rMax = Math.min(width, rightX + halfW);
+      const anchoMin = Math.max(1, Math.trunc((40 * (Number(sizeInput.value) + 0.5)) / 2));
+
+      const setAttrs = (sel, attrs) => {
+        const el = device.querySelector(sel);
+        if (!el) return;
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      };
+
+      setAttrs('[data-corridor="mask-l"]', { x: 0, width: lMin });
+      setAttrs('[data-corridor="mask-m"]', { x: lMax, width: Math.max(0, rMin - lMax) });
+      setAttrs('[data-corridor="mask-r"]', { x: rMax, width: Math.max(0, width - rMax) });
+      setAttrs('[data-corridor="line-ll"]', { x1: lMin, x2: lMin, visibility: lMin > 0 ? "visible" : "hidden" });
+      setAttrs('[data-corridor="line-lr"]', { x1: lMax, x2: lMax });
+      setAttrs('[data-corridor="line-rl"]', { x1: rMin, x2: rMin, visibility: rMin !== lMax ? "visible" : "hidden" });
+      setAttrs('[data-corridor="line-rr"]', { x1: rMax, x2: rMax, visibility: rMax < width ? "visible" : "hidden" });
+
+      setAttrs('[data-cal="bar-l"]', { x1: leftX, x2: leftX });
+      setAttrs('[data-cal="bar-r"]', { x1: rightX, x2: rightX });
+      setAttrs('[data-cal="sq-l"]', { x: leftX - anchoMin, y: yCentro - anchoMin, width: anchoMin * 2, height: anchoMin * 2 });
+      setAttrs('[data-cal="sq-r"]', { x: rightX - anchoMin, y: yCentro - anchoMin, width: anchoMin * 2, height: anchoMin * 2 });
+      setAttrs('[data-cal="sq-min-l"]', { x: leftX - anchoMin / 2, y: yCentro - anchoMin / 2, width: anchoMin, height: anchoMin });
+      setAttrs('[data-cal="sq-min-r"]', { x: rightX - anchoMin / 2, y: yCentro - anchoMin / 2, width: anchoMin, height: anchoMin });
+      setAttrs('[data-count="bar-l"]', { x1: leftX, x2: leftX });
+      setAttrs('[data-count="bar-r"]', { x1: rightX, x2: rightX });
+
+      device.querySelectorAll("[data-plant-cx]").forEach((el) => {
+        const cx = Number(el.getAttribute("data-plant-cx"));
+        const inside = (cx >= lMin && cx <= lMax) || (cx >= rMin && cx <= rMax);
+        el.style.display = inside ? "" : "none";
+      });
+    }
+
+    specs.forEach((spec) => {
+      const fig = document.createElement("figure");
+      const device = document.createElement("div");
+      device.className = "device " + spec.state;
+      device.append(document.getElementById(spec.tpl).content.cloneNode(true));
+      device.querySelectorAll('input[type="range"]').forEach(paintRange);
+      const cap = document.createElement("figcaption");
+      cap.innerHTML = "<strong>" + spec.title + "</strong>" + spec.text;
+      fig.append(device, cap);
+      board.append(fig);
+    });
+
+    board.addEventListener("click", (event) => {
+      const device = event.target.closest(".device");
+      if (!device) return;
+
+      if (!event.target.closest(".select")) {
+        device.querySelectorAll(".menu.open").forEach((menu) => menu.classList.remove("open"));
+      }
+
+      const btn = event.target.closest("[data-action]");
+      if (!btn || !device.contains(btn)) return;
+      const action = btn.dataset.action;
+
+      if (action === "menu") device.classList.add("is-drawer");
+      if (action === "close" || action === "nav") device.classList.remove("is-drawer");
+
+      if (action === "camera") {
+        const goingIdle = !device.classList.contains("is-idle");
+        device.classList.toggle("is-idle", goingIdle);
+        if (goingIdle) device.classList.remove("is-counting", "is-dialog", "is-done");
+      }
+
+      if (action === "count") {
+        if (device.classList.contains("is-idle")) return;
+        if (device.classList.contains("is-counting")) {
+          device.classList.add("is-dialog");
+          device.classList.remove("is-done");
+        } else {
+          device.classList.add("is-counting");
+        }
+      }
+
+      if (action === "cancel-dialog" || action === "ok-dialog") {
+        device.classList.remove("is-dialog", "is-done");
+      }
+      if (action === "generate") device.classList.add("is-done");
+      if (action === "share") btn.textContent = "Listo";
+
+      if (action === "validate") {
+        device.classList.add("is-validated");
+        const report = device.querySelector(".btn-report");
+        if (report) report.disabled = false;
+      }
+
+      if (action === "report") {
+        if (!device.classList.contains("is-validated")) return;
+        device.classList.add("is-dialog");
+      }
+
+      if (action === "pick") {
+        const menu = btn.nextElementSibling;
+        const willOpen = !menu.classList.contains("open");
+        device.querySelectorAll(".menu.open").forEach((item) => item.classList.remove("open"));
+        menu.classList.toggle("open", willOpen);
+      }
+
+      if (action === "choose") {
+        const select = btn.closest(".select");
+        select.querySelector(".sel-value").textContent = btn.dataset.value;
+        select.querySelectorAll(".menu button").forEach((item) => item.removeAttribute("aria-selected"));
+        btn.setAttribute("aria-selected", "true");
+        select.querySelector(".menu").classList.remove("open");
+      }
+    });
+
+    board.addEventListener("input", (event) => {
+      if (event.target.type === "range") paintRange(event.target);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      document.querySelectorAll(".device").forEach((device) => {
+        device.classList.remove("is-drawer", "is-dialog", "is-done");
+        device.querySelectorAll(".menu.open").forEach((menu) => menu.classList.remove("open"));
+      });
+    });
+  </script>
+</body>
+</html>
