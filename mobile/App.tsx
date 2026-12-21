@@ -1,39 +1,42 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BackHandler,
-  Platform,
-  StatusBar,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LegacyDialog } from './src/components/LegacyDialog';
 import { NavigationDrawer, type DrawerAction } from './src/components/NavigationDrawer';
 import { TopAppBar } from './src/components/TopAppBar';
 import { STRINGS } from './src/i18n/strings';
+import { HomeScreen } from './src/screens/HomeScreen';
 import { InfoScreen } from './src/screens/InfoScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
 import { ProcessScreen } from './src/screens/ProcessScreen';
+import { RegisterScreen, type RegisterFormValues } from './src/screens/RegisterScreen';
 import { UserScreen } from './src/screens/UserScreen';
+import {
+  clearSession,
+  loadSession,
+  loginWithPassword,
+  profileFromAuth,
+  registerAccount,
+} from './src/services/auth';
+import { loadCountHistory, saveCountRecord } from './src/services/counts';
 import { getCurrentLocation } from './src/services/gps';
 import {
   generateLegacyReports,
   shareGeneratedReports,
   type GeneratedReportPaths,
 } from './src/services/reports';
-import {
-  loadSavedCalibration,
-  loadSavedProfile,
-  saveCalibration,
-  saveProfile,
-} from './src/services/storage';
+import { loadSavedCalibration, saveCalibration } from './src/services/storage';
 import { COLORS } from './src/theme/colors';
 import {
   DEFAULT_CALIBRATION,
   DEFAULT_DEBUG_SETTINGS,
   DEFAULT_PROFILE,
   EMPTY_METRICS,
+  type AuthScreenName,
+  type AuthUser,
   type CalibrationValues,
   type CountMetrics,
+  type CountRecord,
   type DebugSettings,
   type GpsCoords,
   type Language,
@@ -47,21 +50,33 @@ type ActiveDialog =
   | { type: 'gpsWarning' }
   | { type: 'confirmReport' }
   | { type: 'reportSuccess'; paths: GeneratedReportPaths }
+  | { type: 'forgotPassword' }
   | { type: 'error'; message: string };
+
+function plotProfileForUser(user: AuthUser, previous?: UserProfile): UserProfile {
+  return {
+    ...DEFAULT_PROFILE,
+    ...profileFromAuth(user),
+    distEntreSurcosCM: previous?.distEntreSurcosCM || DEFAULT_PROFILE.distEntreSurcosCM,
+  };
+}
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('es');
-  const [currentScreen, setCurrentScreen] = useState<ScreenName>('Procesar');
+  const [booting, setBooting] = useState(true);
+  const [authScreen, setAuthScreen] = useState<AuthScreenName>('Login');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authError, setAuthError] = useState('');
+  const [currentScreen, setCurrentScreen] = useState<ScreenName>('Home');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
-  const [isValidated, setIsValidated] = useState(false);
   const [calibration, setCalibration] = useState<CalibrationValues>(DEFAULT_CALIBRATION);
   const [debugSettings, setDebugSettings] = useState<DebugSettings>(DEFAULT_DEBUG_SETTINGS);
+  const [counts, setCounts] = useState<CountRecord[]>([]);
 
   const [isCameraPlaying, setIsCameraPlaying] = useState(false);
   const [isCounting, setIsCounting] = useState(false);
-  const [hasCompletedCount, setHasCompletedCount] = useState(false);
   const [lastMetrics, setLastMetrics] = useState<CountMetrics>(EMPTY_METRICS);
   const [gps, setGps] = useState<GpsCoords>({ lat: 0, lon: 0, available: false });
   const [dialog, setDialog] = useState<ActiveDialog>({ type: 'none' });
@@ -71,13 +86,20 @@ export default function App() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [savedProfile, savedCal] = await Promise.all([
-        loadSavedProfile(),
+      const [session, savedCal, history] = await Promise.all([
+        loadSession(),
         loadSavedCalibration(),
+        loadCountHistory(),
       ]);
       if (!mounted) return;
-      setProfile(savedProfile);
       setCalibration(savedCal);
+      setCounts(history);
+      if (session) {
+        setAuthUser(session);
+        setProfile(plotProfileForUser(session));
+        setCurrentScreen('Home');
+      }
+      setBooting(false);
     })();
     return () => {
       mounted = false;
@@ -89,35 +111,78 @@ export default function App() {
     saveCalibration(next);
   }, []);
 
-  const handleChangeProfile = useCallback((next: UserProfile) => {
-    setProfile(next);
-    setIsValidated(false);
+  const stopCameraSession = useCallback(() => {
+    setIsCounting(false);
+    setIsCameraPlaying(false);
   }, []);
 
-  const handleValidateProfile = useCallback(async () => {
-    setIsValidated(true);
-    await saveProfile(profile);
-  }, [profile]);
+  const goHome = useCallback(() => {
+    stopCameraSession();
+    setCurrentScreen('Home');
+  }, [stopCameraSession]);
 
-  const handleDrawerSelect = useCallback((action: DrawerAction) => {
+  const handleLogin = useCallback(async (email: string, password: string) => {
+    const user = await loginWithPassword(email, password);
+    if (!user) {
+      setAuthError(STRINGS[language].auth.invalidCredentials);
+      return;
+    }
+    setAuthError('');
+    setAuthUser(user);
+    setProfile(plotProfileForUser(user));
+    setCurrentScreen('Home');
+  }, [language]);
+
+  const handleRegister = useCallback(async (values: RegisterFormValues) => {
+    const result = await registerAccount(values);
+    if (!result.ok) {
+      setAuthError(STRINGS[language].auth.emailTaken);
+      return;
+    }
+    setAuthError('');
+    setAuthUser(result.user);
+    setProfile(plotProfileForUser(result.user));
+    setCurrentScreen('Home');
+  }, [language]);
+
+  const handleLogout = useCallback(async () => {
+    stopCameraSession();
+    await clearSession();
+    setAuthUser(null);
+    setAuthScreen('Login');
+    setAuthError('');
+    setProfile(DEFAULT_PROFILE);
     setDrawerOpen(false);
-    if (action === 'Idioma') {
-      setLanguage((prev) => (prev === 'es' ? 'en' : 'es'));
-      return;
-    }
-    if (action === 'Salir') {
-      setIsCounting(false);
-      setIsCameraPlaying(false);
-      if (Platform.OS === 'android') {
-        BackHandler.exitApp();
+    setDialog({ type: 'none' });
+  }, [stopCameraSession]);
+
+  const handleDrawerSelect = useCallback(
+    (action: DrawerAction) => {
+      setDrawerOpen(false);
+      if (action === 'Idioma') {
+        setLanguage((prev) => (prev === 'es' ? 'en' : 'es'));
+        return;
       }
-      return;
-    }
-    if (action !== 'Procesar') {
-      setIsCounting(false);
-      setIsCameraPlaying(false);
-    }
-    setCurrentScreen(action);
+      if (action === 'Salir') {
+        handleLogout();
+        return;
+      }
+      stopCameraSession();
+      setCurrentScreen(action);
+    },
+    [handleLogout, stopCameraSession],
+  );
+
+  const handleNewCount = useCallback(() => {
+    if (!authUser) return;
+    stopCameraSession();
+    setProfile(plotProfileForUser(authUser, profile));
+    setLastMetrics({ ...EMPTY_METRICS });
+    setCurrentScreen('NuevoConteo');
+  }, [authUser, profile, stopCameraSession]);
+
+  const handleContinueToProcess = useCallback(() => {
+    setCurrentScreen('Procesar');
   }, []);
 
   const handleToggleCamera = useCallback(() => {
@@ -149,6 +214,20 @@ export default function App() {
     }
   }, [gps, language, profile, lastMetrics]);
 
+  const persistFinishedCount = useCallback(async () => {
+    if (!profile.cultivo) {
+      return;
+    }
+    const next = await saveCountRecord({
+      id: `${Date.now()}`,
+      campo: profile.campo,
+      lote: profile.lote,
+      cultivo: profile.cultivo,
+      fecha: new Date().toISOString(),
+    });
+    setCounts(next);
+  }, [profile.campo, profile.cultivo, profile.lote]);
+
   const handleToggleCount = useCallback(
     async (latestFromOverlay: CountMetrics) => {
       if (!isCounting) {
@@ -166,22 +245,17 @@ export default function App() {
         setLastMetrics(latestFromOverlay);
         setIsCounting(false);
         setIsCameraPlaying(false);
-        setHasCompletedCount(true);
+        await persistFinishedCount();
         setDialog({ type: 'confirmReport' });
       }
     },
-    [isCounting],
+    [isCounting, persistFinishedCount],
   );
 
   const handleConfirmGenerateReport = useCallback(() => {
     setDialog({ type: 'none' });
-    if (isValidated) {
-      runReportGeneration();
-    } else {
-      // Exact legacy flow: if user hasn't validated profile yet, navigate to Usuario screen
-      setCurrentScreen('Usuario');
-    }
-  }, [isValidated, runReportGeneration]);
+    runReportGeneration();
+  }, [runReportGeneration]);
 
   const parsedFurrowCm = parseInt(profile.distEntreSurcosCM, 10);
   const distEntreSurcosCM =
@@ -211,118 +285,174 @@ export default function App() {
         ? strings.dialogs.unitPerM2(lastMetrics.densidadM2)
         : strings.dialogs.unitPerHa(lastMetrics.cantidadTotalXHect);
 
+  const showNewCountAction = !!authUser && currentScreen === 'Home';
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <StatusBar backgroundColor={COLORS.primaryDark} barStyle="light-content" />
 
-      <TopAppBar title={strings.appTitle} onMenuPress={() => setDrawerOpen(true)} />
+        <TopAppBar
+          title={strings.appTitle}
+          onMenuPress={authUser ? () => setDrawerOpen(true) : undefined}
+          rightLabel={showNewCountAction ? strings.home.newCount : undefined}
+          onRightPress={showNewCountAction ? handleNewCount : undefined}
+        />
 
-      <View style={styles.content}>
-        {currentScreen === 'Procesar' && (
-          <ProcessScreen
+        <View style={styles.content}>
+          {booting ? null : !authUser ? (
+            authScreen === 'Login' ? (
+              <LoginScreen
+                strings={strings}
+                errorMessage={authError}
+                onLogin={handleLogin}
+                onGoRegister={() => {
+                  setAuthError('');
+                  setAuthScreen('Register');
+                }}
+                onForgotPassword={() => setDialog({ type: 'forgotPassword' })}
+              />
+            ) : (
+              <RegisterScreen
+                strings={strings}
+                errorMessage={authError}
+                onRegister={handleRegister}
+                onGoLogin={() => {
+                  setAuthError('');
+                  setAuthScreen('Login');
+                }}
+              />
+            )
+          ) : (
+            <>
+              {currentScreen === 'Home' && (
+                <HomeScreen strings={strings} language={language} counts={counts} />
+              )}
+
+              {currentScreen === 'NuevoConteo' && (
+                <UserScreen
+                  strings={strings}
+                  profile={profile}
+                  onChangeProfile={setProfile}
+                  onContinue={handleContinueToProcess}
+                />
+              )}
+
+              {currentScreen === 'Procesar' && (
+                <ProcessScreen
+                  strings={strings}
+                  calibration={calibration}
+                  distEntreSurcosCM={distEntreSurcosCM}
+                  isCameraPlaying={isCameraPlaying}
+                  isCounting={isCounting}
+                  gps={gps}
+                  debugSettings={debugSettings}
+                  onChangeCalibration={handleChangeCalibration}
+                  onChangeDebugSettings={setDebugSettings}
+                  onToggleCamera={handleToggleCamera}
+                  onToggleCount={handleToggleCount}
+                  onMetricsUpdate={setLastMetrics}
+                />
+              )}
+
+              {currentScreen === 'Info' && <InfoScreen strings={strings} />}
+            </>
+          )}
+        </View>
+
+        {authUser ? (
+          <NavigationDrawer
+            visible={drawerOpen}
+            currentScreen={currentScreen}
+            language={language}
             strings={strings}
-            calibration={calibration}
-            distEntreSurcosCM={distEntreSurcosCM}
-            isCameraPlaying={isCameraPlaying}
-            isCounting={isCounting}
-            gps={gps}
-            debugSettings={debugSettings}
-            onChangeCalibration={handleChangeCalibration}
-            onChangeDebugSettings={setDebugSettings}
-            onToggleCamera={handleToggleCamera}
-            onToggleCount={handleToggleCount}
-            onMetricsUpdate={setLastMetrics}
+            userEmail={authUser.email}
+            onSelect={handleDrawerSelect}
+            onClose={() => setDrawerOpen(false)}
           />
-        )}
+        ) : null}
 
-        {currentScreen === 'Usuario' && (
-          <UserScreen
-            strings={strings}
-            profile={profile}
-            isValidated={isValidated}
-            canGenerateReport={isValidated && hasCompletedCount}
-            onChangeProfile={handleChangeProfile}
-            onValidate={handleValidateProfile}
-            onGenerateReport={runReportGeneration}
-          />
-        )}
+        <LegacyDialog
+          visible={dialog.type === 'gpsLoading'}
+          title={strings.dialogs.locatingTitle}
+          message={strings.dialogs.locatingBody}
+          actions={[]}
+        />
 
-        {currentScreen === 'Info' && <InfoScreen strings={strings} />}
-      </View>
+        <LegacyDialog
+          visible={dialog.type === 'gpsWarning'}
+          title={strings.dialogs.gpsWarnTitle}
+          message={strings.dialogs.gpsWarnBody}
+          actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
+        />
 
-      <NavigationDrawer
-        visible={drawerOpen}
-        currentScreen={currentScreen}
-        language={language}
-        strings={strings}
-        onSelect={handleDrawerSelect}
-        onClose={() => setDrawerOpen(false)}
-      />
+        <LegacyDialog
+          visible={dialog.type === 'confirmReport'}
+          title={strings.dialogs.makeReportTitle}
+          message={dialog.type === 'confirmReport' ? strings.dialogs.countedLead(unitSummaryText) : ''}
+          stats={
+            dialog.type === 'confirmReport'
+              ? [
+                  { value: formatStat(densityValue), label: densityStatLabel },
+                  { value: (lastMetrics.totalM ?? 0).toFixed(2), label: strings.dialogs.statMeters },
+                  { value: formatStat(lastMetrics.countTotal ?? 0), label: strings.dialogs.statPlants },
+                ]
+              : undefined
+          }
+          actions={[
+            {
+              label: strings.dialogs.cancel,
+              onPress: () => {
+                setDialog({ type: 'none' });
+                goHome();
+              },
+            },
+            { label: strings.dialogs.generate, onPress: handleConfirmGenerateReport },
+          ]}
+        />
 
-      {/* Exact Legacy Dialogs */}
-      <LegacyDialog
-        visible={dialog.type === 'gpsLoading'}
-        title={strings.dialogs.locatingTitle}
-        message={strings.dialogs.locatingBody}
-        actions={[]}
-      />
-
-      <LegacyDialog
-        visible={dialog.type === 'gpsWarning'}
-        title={strings.dialogs.gpsWarnTitle}
-        message={strings.dialogs.gpsWarnBody}
-        actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
-      />
-
-      <LegacyDialog
-        visible={dialog.type === 'confirmReport'}
-        title={strings.dialogs.makeReportTitle}
-        message={dialog.type === 'confirmReport' ? strings.dialogs.countedLead(unitSummaryText) : ''}
-        stats={
-          dialog.type === 'confirmReport'
-            ? [
-                { value: formatStat(densityValue), label: densityStatLabel },
-                { value: (lastMetrics.totalM ?? 0).toFixed(2), label: strings.dialogs.statMeters },
-                { value: formatStat(lastMetrics.countTotal ?? 0), label: strings.dialogs.statPlants },
-              ]
-            : undefined
-        }
-        actions={[
-          { label: strings.dialogs.cancel, onPress: () => setDialog({ type: 'none' }) },
-          { label: strings.dialogs.generate, onPress: handleConfirmGenerateReport },
-        ]}
-      />
-
-      <LegacyDialog
-        visible={dialog.type === 'reportSuccess'}
-        title={strings.dialogs.reportDoneTitle}
-        message={
-          dialog.type === 'reportSuccess'
-            ? `${strings.dialogs.reportDoneBody}\n\n${dialog.paths.txtPath}`
-            : ''
-        }
-        actions={
-          dialog.type === 'reportSuccess'
-            ? [
-                {
-                  label: strings.dialogs.share,
-                  onPress: async () => {
-                    await shareGeneratedReports(dialog.paths);
+        <LegacyDialog
+          visible={dialog.type === 'reportSuccess'}
+          title={strings.dialogs.reportDoneTitle}
+          message={
+            dialog.type === 'reportSuccess'
+              ? `${strings.dialogs.reportDoneBody}\n\n${dialog.paths.txtPath}`
+              : ''
+          }
+          actions={
+            dialog.type === 'reportSuccess'
+              ? [
+                  {
+                    label: strings.dialogs.share,
+                    onPress: async () => {
+                      await shareGeneratedReports(dialog.paths);
+                    },
                   },
-                },
-                { label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) },
-              ]
-            : []
-        }
-      />
+                  {
+                    label: strings.dialogs.ok,
+                    onPress: () => {
+                      setDialog({ type: 'none' });
+                      goHome();
+                    },
+                  },
+                ]
+              : []
+          }
+        />
 
-      <LegacyDialog
-        visible={dialog.type === 'error'}
-        title="Error"
-        message={dialog.type === 'error' ? dialog.message : ''}
-        actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
-      />
+        <LegacyDialog
+          visible={dialog.type === 'forgotPassword'}
+          title={strings.auth.forgotPassword}
+          message={strings.auth.forgotPasswordBody}
+          actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
+        />
+
+        <LegacyDialog
+          visible={dialog.type === 'error'}
+          title="Error"
+          message={dialog.type === 'error' ? dialog.message : ''}
+          actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );

@@ -5,33 +5,23 @@ import { UserScreen } from '../src/screens/UserScreen';
 import { STRINGS } from '../src/i18n/strings';
 import { DEFAULT_PROFILE, type UserProfile } from '../src/types/app';
 
-function renderUser(overrides?: {
-  profile?: UserProfile;
-  isValidated?: boolean;
-  canGenerateReport?: boolean;
-}) {
+function renderUser(profile: UserProfile = DEFAULT_PROFILE) {
   const onChangeProfile = jest.fn();
-  const onValidate = jest.fn();
-  const onGenerateReport = jest.fn();
+  const onContinue = jest.fn();
   const view = render(
     <UserScreen
       strings={STRINGS.es}
-      profile={overrides?.profile ?? DEFAULT_PROFILE}
-      isValidated={overrides?.isValidated ?? false}
-      canGenerateReport={overrides?.canGenerateReport ?? false}
+      profile={profile}
       onChangeProfile={onChangeProfile}
-      onValidate={onValidate}
-      onGenerateReport={onGenerateReport}
+      onContinue={onContinue}
     />,
   );
-  return { ...view, onChangeProfile, onValidate, onGenerateReport };
+  return { ...view, onChangeProfile, onContinue };
 }
 
-function fillRequiredProfile(): UserProfile {
+function fillPlotProfile(): UserProfile {
   return {
     ...DEFAULT_PROFILE,
-    empresa: 'GYD',
-    nombre: 'ANA PEREZ',
     campo: 'LA ESPERANZA',
     lote: '12',
     cultivo: 'corn',
@@ -41,26 +31,38 @@ function fillRequiredProfile(): UserProfile {
 }
 
 describe('UserScreen', () => {
-  test('blocks validation and shows helpers when required fields are empty', () => {
-    const { onValidate } = renderUser();
+  test('does not show account fields that already come from registration', () => {
+    renderUser();
 
-    fireEvent.press(screen.getByText('Validar datos'));
+    expect(screen.queryByText('Empresa')).toBeNull();
+    expect(screen.queryByText('Nombre y apellido')).toBeNull();
+    expect(screen.queryByText('Teléfono')).toBeNull();
+    expect(screen.queryByText('E-mail')).toBeNull();
+    expect(screen.getByText('Nombre del campo')).toBeTruthy();
+    expect(screen.getByText('Continuar')).toBeTruthy();
+  });
 
-    expect(onValidate).not.toHaveBeenCalled();
-    expect(screen.getByText('Por favor, ingrese el nombre de su empresa')).toBeTruthy();
-    expect(screen.getByText('Por favor, ingrese su nombre completo')).toBeTruthy();
+  test('blocks continue and shows helpers when plot fields are empty', () => {
+    const { onContinue } = renderUser();
+
+    fireEvent.press(screen.getByText('Continuar'));
+
+    expect(onContinue).not.toHaveBeenCalled();
     expect(screen.getByText('Por favor, ingrese el nombre del campo')).toBeTruthy();
     expect(screen.getByText('Por favor, ingrese el nombre o número de lote')).toBeTruthy();
   });
 
-  test('uppercases operator fields and keeps furrow spacing numeric', () => {
+  test('uppercases plot fields and keeps furrow spacing numeric', () => {
     const { onChangeProfile } = renderUser();
     const inputs = screen.UNSAFE_getAllByType(TextInput);
 
-    fireEvent.changeText(inputs[0], 'gyd');
-    expect(onChangeProfile).toHaveBeenLastCalledWith({ ...DEFAULT_PROFILE, empresa: 'GYD' });
+    fireEvent.changeText(inputs[0], 'la esperanza');
+    expect(onChangeProfile).toHaveBeenLastCalledWith({
+      ...DEFAULT_PROFILE,
+      campo: 'LA ESPERANZA',
+    });
 
-    fireEvent.changeText(inputs[4], '7a0cm');
+    fireEvent.changeText(inputs[2], '7a0cm');
     expect(onChangeProfile).toHaveBeenLastCalledWith({
       ...DEFAULT_PROFILE,
       distEntreSurcosCM: '70',
@@ -82,36 +84,18 @@ describe('UserScreen', () => {
     });
   });
 
-  test('validates a complete profile and keeps Informe disabled until a count exists', () => {
-    const profile = fillRequiredProfile();
-    const { onValidate, onGenerateReport } = renderUser({ profile });
+  test('continues when the plot form is complete', () => {
+    const { onContinue } = renderUser(fillPlotProfile());
 
-    fireEvent.press(screen.getByText('Validar datos'));
-    expect(onValidate).toHaveBeenCalledTimes(1);
-
-    fireEvent.press(screen.getByText('Informe'));
-    expect(onGenerateReport).not.toHaveBeenCalled();
-  });
-
-  test('enables Informe after validation and a completed count', () => {
-    const { onGenerateReport } = renderUser({
-      profile: fillRequiredProfile(),
-      isValidated: true,
-      canGenerateReport: true,
-    });
-
-    expect(screen.getByText('Validado')).toBeTruthy();
-    fireEvent.press(screen.getByText('Informe'));
-    expect(onGenerateReport).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByText('Continuar'));
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
   test('rejects a zero furrow spacing', () => {
-    const { onValidate } = renderUser({
-      profile: { ...fillRequiredProfile(), distEntreSurcosCM: '0' },
-    });
+    const { onContinue } = renderUser({ ...fillPlotProfile(), distEntreSurcosCM: '0' });
 
-    fireEvent.press(screen.getByText('Validar datos'));
-    expect(onValidate).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText('Continuar'));
+    expect(onContinue).not.toHaveBeenCalled();
     expect(screen.getByText('Por favor, ingrese la distancia entre surcos [cm]')).toBeTruthy();
   });
 });

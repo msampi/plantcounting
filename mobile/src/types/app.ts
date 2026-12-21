@@ -1,10 +1,20 @@
 export type Language = 'es' | 'en';
 
-export type ScreenName = 'Procesar' | 'Usuario' | 'Info';
+export type ScreenName = 'Home' | 'NuevoConteo' | 'Procesar' | 'Info';
+
+export type AuthScreenName = 'Login' | 'Register';
 
 export type CropKey = 'corn' | 'soy' | 'sunflower' | 'sorghum';
 
 export type UnitKey = 'hectares' | 'acres' | 'sqMeters';
+
+export interface AuthUser {
+  nombre: string;
+  apellido: string;
+  telefono: string;
+  email: string;
+  empresa: string;
+}
 
 export interface UserProfile {
   empresa: string;
@@ -16,6 +26,14 @@ export interface UserProfile {
   distEntreSurcosCM: string;
   telefono: string;
   mail: string;
+}
+
+export interface CountRecord {
+  id: string;
+  campo: string;
+  lote: string;
+  cultivo: CropKey;
+  fecha: string;
 }
 
 export interface CalibrationValues {

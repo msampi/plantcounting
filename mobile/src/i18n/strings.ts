@@ -4,11 +4,43 @@ export interface AppStrings {
   appTitle: string;
   drawerEmail: string;
   menu: {
+    home: string;
     info: string;
-    user: string;
-    process: string;
     language: string;
-    exit: string;
+    logout: string;
+  };
+  auth: {
+    loginTitle: string;
+    registerTitle: string;
+    email: string;
+    emailHelper: string;
+    password: string;
+    passwordHelper: string;
+    login: string;
+    register: string;
+    forgotPassword: string;
+    forgotPasswordBody: string;
+    noAccount: string;
+    hasAccount: string;
+    invalidCredentials: string;
+    firstName: string;
+    firstNameHelper: string;
+    lastName: string;
+    lastNameHelper: string;
+    phone: string;
+    phoneHelper: string;
+    company: string;
+    companyHelper: string;
+    emailTaken: string;
+    demoHint: string;
+    optional: string;
+  };
+  home: {
+    title: string;
+    emptyTitle: string;
+    emptyBody: string;
+    newCount: string;
+    lotLabel: (lote: string) => string;
   };
   process: {
     setDistance: string;
@@ -52,6 +84,7 @@ export interface AppStrings {
     validate: string;
     validated: string;
     report: string;
+    continue: string;
     crops: Record<CropKey, string>;
     units: Record<UnitKey, string>;
   };
@@ -89,11 +122,44 @@ export const STRINGS: Record<Language, AppStrings> = {
     appTitle: 'Plant Counting G&D',
     drawerEmail: 'mdelbuono@estudiogyd.com.ar',
     menu: {
+      home: 'Inicio',
       info: 'Info',
-      user: 'Usuario',
-      process: 'Procesar',
       language: 'Idioma',
-      exit: 'Salir',
+      logout: 'Cerrar sesión',
+    },
+    auth: {
+      loginTitle: 'Iniciar sesión',
+      registerTitle: 'Crear cuenta',
+      email: 'E-mail',
+      emailHelper: 'Por favor, ingrese su E-mail',
+      password: 'Contraseña',
+      passwordHelper: 'Por favor, ingrese su contraseña',
+      login: 'Ingresar',
+      register: 'Registrarme',
+      forgotPassword: 'Recuperar contraseña',
+      forgotPasswordBody:
+        'La recuperación de contraseña va a estar disponible cuando conectemos el backend.',
+      noAccount: '¿No tenés cuenta? Registrate',
+      hasAccount: '¿Ya tenés cuenta? Ingresá',
+      invalidCredentials: 'E-mail o contraseña incorrectos.',
+      firstName: 'Nombre',
+      firstNameHelper: 'Por favor, ingrese su nombre',
+      lastName: 'Apellido',
+      lastNameHelper: 'Por favor, ingrese su apellido',
+      phone: 'Teléfono',
+      phoneHelper: 'Teléfono: (+País) area - número',
+      company: 'Empresa',
+      companyHelper: 'Por favor, ingrese el nombre de su empresa',
+      emailTaken: 'Ese e-mail ya está registrado.',
+      demoHint: 'Usuario de prueba: demo@gyd.com / demo123',
+      optional: 'opcional',
+    },
+    home: {
+      title: 'Conteos anteriores',
+      emptyTitle: 'Todavía no hay conteos',
+      emptyBody: 'Cuando termines un conteo, va a aparecer acá.',
+      newCount: 'Nuevo Conteo',
+      lotLabel: (lote) => `Lote ${lote}`,
     },
     process: {
       setDistance: 'Ajustar Distancia',
@@ -137,6 +203,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       validate: 'Validar datos',
       validated: 'Validado',
       report: 'Informe',
+      continue: 'Continuar',
       crops: {
         corn: 'Maíz',
         soy: 'Soja',
@@ -184,11 +251,43 @@ export const STRINGS: Record<Language, AppStrings> = {
     appTitle: 'Plant Counting G&D',
     drawerEmail: 'mdelbuono@estudiogyd.com.ar',
     menu: {
+      home: 'Home',
       info: 'Info',
-      user: 'User',
-      process: 'Process',
       language: 'Language',
-      exit: 'Exit',
+      logout: 'Log out',
+    },
+    auth: {
+      loginTitle: 'Sign in',
+      registerTitle: 'Create account',
+      email: 'E-mail',
+      emailHelper: 'Please, enter your E-mail',
+      password: 'Password',
+      passwordHelper: 'Please, enter your password',
+      login: 'Sign in',
+      register: 'Sign up',
+      forgotPassword: 'Forgot password',
+      forgotPasswordBody: 'Password recovery will be available once the backend is connected.',
+      noAccount: "Don't have an account? Sign up",
+      hasAccount: 'Already have an account? Sign in',
+      invalidCredentials: 'Incorrect e-mail or password.',
+      firstName: 'First name',
+      firstNameHelper: 'Please, enter your first name',
+      lastName: 'Last name',
+      lastNameHelper: 'Please, enter your last name',
+      phone: 'Telephone',
+      phoneHelper: 'Telephone: (+Country) area - number',
+      company: 'Company',
+      companyHelper: 'Please, enter your Company name',
+      emailTaken: 'That e-mail is already registered.',
+      demoHint: 'Demo user: demo@gyd.com / demo123',
+      optional: 'optional',
+    },
+    home: {
+      title: 'Previous counts',
+      emptyTitle: 'No counts yet',
+      emptyBody: 'When you finish a count, it will show up here.',
+      newCount: 'New Count',
+      lotLabel: (lote) => `Lot ${lote}`,
     },
     process: {
       setDistance: 'Set Distance',
@@ -232,6 +331,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       validate: 'Validate data',
       validated: 'Validated',
       report: 'Report',
+      continue: 'Continue',
       crops: {
         corn: 'Corn',
         soy: 'Soy',

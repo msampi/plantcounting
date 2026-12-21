@@ -4,26 +4,47 @@ import { COLORS } from '../theme/colors';
 
 interface TopAppBarProps {
   title: string;
-  onMenuPress: () => void;
+  onMenuPress?: () => void;
+  rightLabel?: string;
+  onRightPress?: () => void;
 }
 
-export function TopAppBar({ title, onMenuPress }: TopAppBarProps) {
+export function TopAppBar({ title, onMenuPress, rightLabel, onRightPress }: TopAppBarProps) {
   return (
     <View style={styles.bar}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Menu"
-        onPress={onMenuPress}
-        style={styles.menuBtn}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <View style={styles.hamburgerLine} />
-        <View style={styles.hamburgerLine} />
-        <View style={styles.hamburgerLine} />
-      </TouchableOpacity>
+      {onMenuPress ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Menu"
+          onPress={onMenuPress}
+          style={styles.menuBtn}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <View style={styles.hamburgerLine} />
+          <View style={styles.hamburgerLine} />
+          <View style={styles.hamburgerLine} />
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.menuBtn} />
+      )}
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
+      {rightLabel && onRightPress ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={rightLabel}
+          onPress={onRightPress}
+          style={styles.rightBtn}
+        >
+          <Text style={styles.rightPlus}>+</Text>
+          <Text style={styles.rightLabel} numberOfLines={1}>
+            {rightLabel}
+          </Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.rightPlaceholder} />
+      )}
     </View>
   );
 }
@@ -53,9 +74,33 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
   title: {
+    flex: 1,
     color: COLORS.onPrimary,
     fontSize: 17,
     fontWeight: '600',
     letterSpacing: -0.2,
+  },
+  rightBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  rightPlus: {
+    color: COLORS.onPrimary,
+    fontSize: 20,
+    fontWeight: '600',
+    lineHeight: 22,
+  },
+  rightLabel: {
+    color: COLORS.onPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  rightPlaceholder: {
+    width: 40,
   },
 });

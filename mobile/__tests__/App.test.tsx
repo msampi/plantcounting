@@ -2,43 +2,46 @@ import React from 'react';
 import { TextInput } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import App from '../App';
+import { DEMO_ACCOUNT } from '../src/services/auth';
 import { resetLastKnownLocation } from '../src/services/gps';
 import { getAsyncStorageMemory, getGeoState, readMockFile, todayStamp } from './helpers';
 
 async function renderApp() {
   const view = render(<App />);
-  await waitFor(() => expect(screen.getByText('Cámara detenida')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Iniciar sesión')).toBeTruthy());
   return view;
+}
+
+async function loginDemo() {
+  await renderApp();
+  const inputs = screen.UNSAFE_getAllByType(TextInput);
+  fireEvent.changeText(inputs[0], DEMO_ACCOUNT.email);
+  fireEvent.changeText(inputs[1], DEMO_ACCOUNT.password);
+  fireEvent.press(screen.getByText('Ingresar'));
+  await waitFor(() => expect(screen.getByText('Nuevo Conteo')).toBeTruthy());
 }
 
 async function openDrawer() {
   fireEvent.press(screen.getByLabelText('Menu'));
-  await waitFor(() => expect(screen.getByText('Usuario')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Info')).toBeTruthy());
 }
 
-async function fillAndValidateProfile() {
-  await openDrawer();
-  fireEvent.press(screen.getByText('Usuario'));
-  await waitFor(() => expect(screen.getByText('Validar datos')).toBeTruthy());
+async function fillPlotAndContinue() {
+  fireEvent.press(screen.getByLabelText('Nuevo Conteo'));
+  await waitFor(() => expect(screen.getByText('Continuar')).toBeTruthy());
 
   const inputs = screen.UNSAFE_getAllByType(TextInput);
-  fireEvent.changeText(inputs[0], 'gyd');
-  fireEvent.changeText(inputs[1], 'ana perez');
-  fireEvent.changeText(inputs[2], 'la esperanza');
-  fireEvent.changeText(inputs[3], '12');
+  fireEvent.changeText(inputs[0], 'la esperanza');
+  fireEvent.changeText(inputs[1], '12');
   fireEvent.press(screen.getByText('Cultivo'));
   fireEvent.press(screen.getByText('Maíz'));
   fireEvent.press(screen.getByText('Unidades'));
   fireEvent.press(screen.getByText('Hectáreas'));
-  fireEvent.press(screen.getByText('Validar datos'));
-  await waitFor(() => expect(screen.getByText('Validado')).toBeTruthy());
+  fireEvent.press(screen.getByText('Continuar'));
+  await waitFor(() => expect(screen.getByText('Cámara detenida')).toBeTruthy());
 }
 
 async function completeCount() {
-  await openDrawer();
-  fireEvent.press(screen.getByText('Procesar'));
-  await waitFor(() => expect(screen.getByText('Iniciar Cámara\ny Calibrar')).toBeTruthy());
-
   fireEvent.press(screen.getByText('Iniciar Cámara\ny Calibrar'));
   await waitFor(() => expect(screen.getByText('Detener la Cámara')).toBeTruthy());
 
@@ -50,10 +53,61 @@ async function completeCount() {
 }
 
 describe('App flows', () => {
-  test('opens on Procesar and navigates through the drawer', async () => {
+  test('opens on login and rejects a wrong password', async () => {
     await renderApp();
-    expect(screen.getByText('Plant Counting G&D')).toBeTruthy();
+    const inputs = screen.UNSAFE_getAllByType(TextInput);
+    fireEvent.changeText(inputs[0], DEMO_ACCOUNT.email);
+    fireEvent.changeText(inputs[1], 'wrong');
+    fireEvent.press(screen.getByText('Ingresar'));
 
+    await waitFor(() => expect(screen.getByText('E-mail o contraseña incorrectos.')).toBeTruthy());
+  });
+
+  test('logs in with the demo user and shows the empty home', async () => {
+    await loginDemo();
+    expect(screen.getByText('Conteos anteriores')).toBeTruthy();
+    expect(screen.getByText('Todavía no hay conteos')).toBeTruthy();
+  });
+
+  test('registers a local account and lands on home', async () => {
+    await renderApp();
+    fireEvent.press(screen.getByText('¿No tenés cuenta? Registrate'));
+    await waitFor(() => expect(screen.getByText('Crear cuenta')).toBeTruthy());
+
+    const inputs = screen.UNSAFE_getAllByType(TextInput);
+    fireEvent.changeText(inputs[0], 'Juan');
+    fireEvent.changeText(inputs[1], 'Gomez');
+    fireEvent.changeText(inputs[2], '123456');
+    fireEvent.changeText(inputs[3], 'juan@mail.com');
+    fireEvent.changeText(inputs[5], 'secret1');
+    fireEvent.press(screen.getByText('Registrarme'));
+
+    await waitFor(() => expect(screen.getByText('Nuevo Conteo')).toBeTruthy());
+  });
+
+  test('starts a new count without account fields and continues to process', async () => {
+    await loginDemo();
+    fireEvent.press(screen.getByLabelText('Nuevo Conteo'));
+    await waitFor(() => expect(screen.getByText('Continuar')).toBeTruthy());
+
+    expect(screen.queryByText('Empresa')).toBeNull();
+    expect(screen.queryByText('Nombre y apellido')).toBeNull();
+    expect(screen.getByText('Nombre del campo')).toBeTruthy();
+
+    const inputs = screen.UNSAFE_getAllByType(TextInput);
+    fireEvent.changeText(inputs[0], 'la esperanza');
+    fireEvent.changeText(inputs[1], '12');
+    fireEvent.press(screen.getByText('Cultivo'));
+    fireEvent.press(screen.getByText('Maíz'));
+    fireEvent.press(screen.getByText('Unidades'));
+    fireEvent.press(screen.getByText('Hectáreas'));
+    fireEvent.press(screen.getByText('Continuar'));
+    await waitFor(() => expect(screen.getByText('Cámara detenida')).toBeTruthy());
+    expect(screen.getByText('Ajustar Distancia')).toBeTruthy();
+  });
+
+  test('navigates to info from the drawer and can switch language', async () => {
+    await loginDemo();
     await openDrawer();
     fireEvent.press(screen.getByText('Info'));
     await waitFor(() =>
@@ -65,21 +119,15 @@ describe('App flows', () => {
     );
 
     await openDrawer();
-    fireEvent.press(screen.getByText('Usuario'));
-    await waitFor(() => expect(screen.getByText('Validar datos')).toBeTruthy());
-  });
-
-  test('toggles language between Spanish and English', async () => {
-    await renderApp();
-    await openDrawer();
     fireEvent.press(screen.getByText('Idioma'));
-
-    await waitFor(() => expect(screen.getByText('Camera stopped')).toBeTruthy());
-    expect(screen.getByText('Start Camera\nand Setup')).toBeTruthy();
+    await openDrawer();
+    fireEvent.press(screen.getByText('Home'));
+    await waitFor(() => expect(screen.getByText('Previous counts')).toBeTruthy());
   });
 
   test('persists calibration slider changes', async () => {
-    await renderApp();
+    await loginDemo();
+    await fillPlotAndContinue();
     const sliders = screen.getAllByRole('adjustable');
     fireEvent(sliders[0], 'valueChange', 64);
 
@@ -90,18 +138,11 @@ describe('App flows', () => {
     });
   });
 
-  test('asks for a profile before generating a report after counting', async () => {
-    await renderApp();
-    await completeCount();
-
-    fireEvent.press(screen.getByText('Generar'));
-    await waitFor(() => expect(screen.getByText('Validar datos')).toBeTruthy());
-  });
-
   test('shows a GPS warning and still starts counting when location is unavailable', async () => {
     resetLastKnownLocation();
     getGeoState().mode = 'error';
-    await renderApp();
+    await loginDemo();
+    await fillPlotAndContinue();
 
     fireEvent.press(screen.getByText('Iniciar Cámara\ny Calibrar'));
     await waitFor(() => expect(screen.getByText('Detener la Cámara')).toBeTruthy());
@@ -112,9 +153,9 @@ describe('App flows', () => {
     await waitFor(() => expect(screen.getByText('Finalizar Conteo')).toBeTruthy());
   });
 
-  test('generates TXT/KML reports after a validated count', async () => {
-    await renderApp();
-    await fillAndValidateProfile();
+  test('saves the finished count on home and generates a report with account data', async () => {
+    await loginDemo();
+    await fillPlotAndContinue();
     await completeCount();
 
     fireEvent.press(screen.getByText('Generar'));
@@ -124,6 +165,10 @@ describe('App flows', () => {
     const txt = readMockFile(`/mock/docs/ConteoGyD/Reportes/${stamp}-Reportes.txt`);
     expect(txt).toContain('Nombre de la Empresa: GYD');
     expect(txt).toContain('Nombre del Usuario: ANA PEREZ');
-    expect(getAsyncStorageMemory().get('@plantcensus/profile_v1')).toContain('GYD');
+    expect(txt).toContain('Nombre del campo: LA ESPERANZA');
+
+    fireEvent.press(screen.getByText('OK'));
+    await waitFor(() => expect(screen.getByText('LA ESPERANZA')).toBeTruthy());
+    expect(screen.getByText('Lote 12 · Maíz')).toBeTruthy();
   });
 });

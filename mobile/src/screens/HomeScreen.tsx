@@ -1,0 +1,122 @@
+import React from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import type { AppStrings } from '../i18n/strings';
+import { COLORS } from '../theme/colors';
+import type { CountRecord, Language } from '../types/app';
+
+interface HomeScreenProps {
+  strings: AppStrings;
+  language: Language;
+  counts: CountRecord[];
+}
+
+function formatCountDate(iso: string, language: Language): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleDateString(language === 'es' ? 'es-AR' : 'en-US');
+}
+
+export function HomeScreen({ strings, language, counts }: HomeScreenProps) {
+  return (
+    <View style={styles.root}>
+      <Text style={styles.heading}>{strings.home.title}</Text>
+      <FlatList
+        data={counts}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={counts.length === 0 ? styles.emptyList : styles.list}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>{strings.home.emptyTitle}</Text>
+            <Text style={styles.emptyBody}>{strings.home.emptyBody}</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <View style={styles.cardMain}>
+              <Text style={styles.fieldName} numberOfLines={1}>
+                {item.campo}
+              </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {strings.home.lotLabel(item.lote)} · {strings.user.crops[item.cultivo]}
+              </Text>
+            </View>
+            <Text style={styles.date}>{formatCountDate(item.fecha, language)}</Text>
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.screenBg,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  heading: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    marginBottom: 12,
+  },
+  list: {
+    paddingBottom: 24,
+    gap: 10,
+  },
+  emptyList: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  empty: {
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+  },
+  emptyBody: {
+    marginTop: 8,
+    fontSize: 15,
+    lineHeight: 21,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  card: {
+    minHeight: 72,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  cardMain: {
+    flex: 1,
+  },
+  fieldName: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  meta: {
+    marginTop: 4,
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  date: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.greenInk,
+  },
+});

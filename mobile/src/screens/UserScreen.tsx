@@ -5,11 +5,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { DropdownModal, type DropdownOption } from '../components/DropdownModal';
+import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 import type { CropKey, UnitKey, UserProfile } from '../types/app';
@@ -17,16 +17,11 @@ import type { CropKey, UnitKey, UserProfile } from '../types/app';
 interface UserScreenProps {
   strings: AppStrings;
   profile: UserProfile;
-  isValidated: boolean;
-  canGenerateReport: boolean;
   onChangeProfile: (next: UserProfile) => void;
-  onValidate: () => void;
-  onGenerateReport: () => void;
+  onContinue: () => void;
 }
 
 interface ValidationErrors {
-  empresa?: boolean;
-  nombre?: boolean;
   campo?: boolean;
   lote?: boolean;
   cultivo?: boolean;
@@ -34,15 +29,7 @@ interface ValidationErrors {
   distEntreSurcosCM?: boolean;
 }
 
-export function UserScreen({
-  strings,
-  profile,
-  isValidated,
-  canGenerateReport,
-  onChangeProfile,
-  onValidate,
-  onGenerateReport,
-}: UserScreenProps) {
+export function UserScreen({ strings, profile, onChangeProfile, onContinue }: UserScreenProps) {
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [unitModalOpen, setUnitModalOpen] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -68,10 +55,8 @@ export function UserScreen({
     }
   };
 
-  const handleValidatePress = () => {
+  const handleContinuePress = () => {
     const nextErrors: ValidationErrors = {};
-    if (!profile.nombre.trim()) nextErrors.nombre = true;
-    if (!profile.empresa.trim()) nextErrors.empresa = true;
     if (!profile.campo.trim()) nextErrors.campo = true;
     if (!profile.lote.trim()) nextErrors.lote = true;
     if (!profile.cultivo) nextErrors.cultivo = true;
@@ -85,7 +70,7 @@ export function UserScreen({
     if (Object.keys(nextErrors).length > 0) {
       return;
     }
-    onValidate();
+    onContinue();
   };
 
   const cropBtnText = profile.cultivo ? strings.user.crops[profile.cultivo] : '—';
@@ -101,31 +86,8 @@ export function UserScreen({
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.group}>{strings.user.sectionOperator}</Text>
-        <FieldInput
-          label={strings.user.companyHint}
-          helper={strings.user.companyHelper}
-          value={profile.empresa}
-          error={!!errors.empresa}
-          focused={focusedField === 'empresa'}
-          onFocus={() => setFocusedField('empresa')}
-          onBlur={() => setFocusedField(null)}
-          onChangeText={(t) => updateUpper('empresa', t)}
-        />
-
-        <FieldInput
-          label={strings.user.nameHint}
-          helper={strings.user.nameHelper}
-          value={profile.nombre}
-          error={!!errors.nombre}
-          focused={focusedField === 'nombre'}
-          onFocus={() => setFocusedField('nombre')}
-          onBlur={() => setFocusedField(null)}
-          onChangeText={(t) => updateUpper('nombre', t)}
-        />
-
         <Text style={styles.group}>{strings.user.sectionPlot}</Text>
-        <FieldInput
+        <FormField
           label={strings.user.fieldHint}
           helper={strings.user.fieldHelper}
           value={profile.campo}
@@ -136,7 +98,7 @@ export function UserScreen({
           onChangeText={(t) => updateUpper('campo', t)}
         />
 
-        <FieldInput
+        <FormField
           label={strings.user.lotHint}
           helper={strings.user.lotHelper}
           value={profile.lote}
@@ -176,13 +138,14 @@ export function UserScreen({
           </TouchableOpacity>
         </View>
 
-        <FieldInput
+        <FormField
           label={strings.user.furrowHint}
           helper={strings.user.furrowHelper}
           value={profile.distEntreSurcosCM}
           keyboardType="number-pad"
           error={!!errors.distEntreSurcosCM}
           focused={focusedField === 'surco'}
+          autoCapitalize="none"
           onFocus={() => setFocusedField('surco')}
           onBlur={() => setFocusedField(null)}
           onChangeText={(t) => {
@@ -194,53 +157,9 @@ export function UserScreen({
           }}
         />
 
-        <Text style={styles.group}>{strings.user.sectionContact}</Text>
-        <FieldInput
-          label={strings.user.phoneHint}
-          optional={strings.user.optional}
-          helper={strings.user.phoneHelper}
-          value={profile.telefono}
-          keyboardType="phone-pad"
-          focused={focusedField === 'telefono'}
-          onFocus={() => setFocusedField('telefono')}
-          onBlur={() => setFocusedField(null)}
-          onChangeText={(t) => onChangeProfile({ ...profile, telefono: t })}
-        />
-
-        <FieldInput
-          label={strings.user.emailHint}
-          optional={strings.user.optional}
-          helper={strings.user.emailHelper}
-          value={profile.mail}
-          keyboardType="email-address"
-          autoCapitalize="characters"
-          focused={focusedField === 'mail'}
-          onFocus={() => setFocusedField('mail')}
-          onBlur={() => setFocusedField(null)}
-          onChangeText={(t) => updateUpper('mail', t)}
-        />
-
-        {/* Bottom action buttons (Validar datos / Informe) */}
-        <View style={styles.actionsRow}>
-          <TouchableOpacity
-            style={[styles.actionBtn, isValidated && styles.actionBtnQuiet]}
-            onPress={handleValidatePress}
-          >
-            <Text style={[styles.actionBtnText, isValidated && styles.actionBtnQuietText]}>
-              {isValidated ? strings.user.validated : strings.user.validate}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.actionBtnLine, canGenerateReport && styles.actionBtn]}
-            disabled={!canGenerateReport}
-            onPress={onGenerateReport}
-          >
-            <Text style={[styles.actionBtnLineText, canGenerateReport && styles.actionBtnText]}>
-              {strings.user.report}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity style={styles.continueBtn} onPress={handleContinuePress}>
+          <Text style={styles.continueBtnText}>{strings.user.continue}</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       <DropdownModal
@@ -268,60 +187,6 @@ export function UserScreen({
   );
 }
 
-interface FieldInputProps {
-  label: string;
-  optional?: string;
-  helper: string;
-  value: string;
-  error?: boolean;
-  focused: boolean;
-  keyboardType?: 'default' | 'number-pad' | 'phone-pad' | 'email-address';
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-  onFocus: () => void;
-  onBlur: () => void;
-  onChangeText: (text: string) => void;
-}
-
-function FieldInput({
-  label,
-  optional,
-  helper,
-  value,
-  error,
-  focused,
-  keyboardType = 'default',
-  autoCapitalize = 'characters',
-  onFocus,
-  onBlur,
-  onChangeText,
-}: FieldInputProps) {
-  return (
-    <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, error && styles.errorText]}>
-        {label}
-        {optional ? <Text style={styles.optional}> {optional}</Text> : null}
-      </Text>
-      <TextInput
-        style={[
-          styles.input,
-          focused && styles.inputFocused,
-          error && styles.inputError,
-        ]}
-        placeholderTextColor={error ? COLORS.error : COLORS.textSecondary}
-        value={value}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onChangeText={onChangeText}
-      />
-      {(focused || error) && (
-        <Text style={[styles.helperText, error && styles.errorText]}>{helper}</Text>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
@@ -341,45 +206,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.textSecondary,
-  },
-  fieldWrap: {
-    marginBottom: 10,
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#3D4F44',
-    marginBottom: 4,
-  },
-  optional: {
-    fontWeight: '400',
-    color: '#8B998F',
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    fontSize: 17,
-    color: COLORS.textPrimary,
-  },
-  inputFocused: {
-    borderColor: COLORS.primary,
-    borderWidth: 1.5,
-  },
-  inputError: {
-    borderColor: COLORS.error,
-    borderWidth: 1.5,
-  },
-  helperText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-  },
-  errorText: {
-    color: COLORS.error,
   },
   dropdownRow: {
     flexDirection: 'row',
@@ -416,42 +242,16 @@ const styles = StyleSheet.create({
     color: '#8B998F',
     fontWeight: '500',
   },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
-  actionBtn: {
-    flex: 1,
+  continueBtn: {
     height: 48,
     backgroundColor: COLORS.primary,
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 8,
   },
-  actionBtnQuiet: {
-    backgroundColor: COLORS.greenSoft,
-  },
-  actionBtnLine: {
-    flex: 1,
-    height: 48,
-    backgroundColor: '#F7F8F6',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E4EBE4',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  actionBtnText: {
+  continueBtnText: {
     color: COLORS.onPrimary,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  actionBtnQuietText: {
-    color: COLORS.greenInk,
-  },
-  actionBtnLineText: {
-    color: COLORS.disabledText,
     fontSize: 16,
     fontWeight: '600',
   },

@@ -16,13 +16,14 @@ import type { Language, ScreenName } from '../types/app';
 const ICON_GYD = require('../assets/iconoGyD.png');
 const ICON_LANG = require('../assets/En2Sp02.png');
 
-export type DrawerAction = 'Info' | 'Usuario' | 'Procesar' | 'Idioma' | 'Salir';
+export type DrawerAction = 'Home' | 'Info' | 'Idioma' | 'Salir';
 
 interface NavigationDrawerProps {
   visible: boolean;
   currentScreen: ScreenName;
   language: Language;
   strings: AppStrings;
+  userEmail?: string;
   onClose: () => void;
   onSelect: (action: DrawerAction) => void;
 }
@@ -32,16 +33,16 @@ export function NavigationDrawer({
   currentScreen,
   language,
   strings,
+  userEmail,
   onClose,
   onSelect,
 }: NavigationDrawerProps) {
   const items: Array<{ action: DrawerAction; label: string; glyph?: string; isLangImg?: boolean }> =
     [
+      { action: 'Home', label: strings.menu.home, glyph: '⌂' },
       { action: 'Info', label: strings.menu.info, glyph: 'i' },
-      { action: 'Usuario', label: strings.menu.user, glyph: '👤' },
-      { action: 'Procesar', label: strings.menu.process, glyph: '▣' },
       { action: 'Idioma', label: strings.menu.language, isLangImg: true },
-      { action: 'Salir', label: strings.menu.exit, glyph: '↪' },
+      { action: 'Salir', label: strings.menu.logout, glyph: '↪' },
     ];
 
   return (
@@ -51,7 +52,7 @@ export function NavigationDrawer({
           <View style={styles.header}>
             <Image source={ICON_GYD} style={styles.avatar} resizeMode="contain" />
             <Text style={styles.appTitle}>{strings.appTitle}</Text>
-            <Text style={styles.email}>{strings.drawerEmail}</Text>
+            <Text style={styles.email}>{userEmail || strings.drawerEmail}</Text>
           </View>
 
           <View style={styles.divider} />
