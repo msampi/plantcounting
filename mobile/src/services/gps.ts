@@ -4,6 +4,10 @@ import type { GpsCoords } from '../types/app';
 
 let lastKnownCoords: GpsCoords | null = null;
 
+export function resetLastKnownLocation(): void {
+  lastKnownCoords = null;
+}
+
 export async function requestLocationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     const granted = await PermissionsAndroid.requestMultiple([

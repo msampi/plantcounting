@@ -1,8 +1,11 @@
 import {
   computeCalibrationGeometry,
+  computeFinalMetrics,
   createTrackerState,
   isCentroidInReadingArea,
+  nonMaxSuppressionFast,
   passesPlantSizeFilter,
+  resetTrackerState,
   stepTripwireTracker,
   type RawBox,
 } from '../src/engine/pdiMath';
@@ -226,5 +229,87 @@ describe('Walked distance visual odometry (pdiMath)', () => {
 
     stepTripwireTracker(state, [], geom, 53);
     expect(state.totalM).toBe(0);
+  });
+});
+
+describe('Final agronomic metrics (pdiMath)', () => {
+  test('returns zeros when no meters were walked or furrow spacing is invalid', () => {
+    expect(computeFinalMetrics(12, 0, 53)).toEqual({
+      countTotal: 12,
+      totalM: 0,
+      cantidadTotalXHect: 0,
+      densidadM2: 0,
+      densidadAcre: 0,
+    });
+    expect(computeFinalMetrics(12, 10, 0).cantidadTotalXHect).toBe(0);
+  });
+
+  test('converts count and walked meters into plants/ha, plants/m² and plants/acre', () => {
+    const metrics = computeFinalMetrics(100, 50, 53);
+
+    expect(metrics.countTotal).toBe(100);
+    expect(metrics.totalM).toBe(50);
+    expect(metrics.cantidadTotalXHect).toBeCloseTo((10000 * (100 / (50 * 2))) / 0.53, 8);
+    expect(metrics.densidadM2).toBeCloseTo(metrics.cantidadTotalXHect / 10000, 8);
+    expect(metrics.densidadAcre).toBeCloseTo(metrics.cantidadTotalXHect / 2.47105, 8);
+  });
+
+  test('writes density onto tracker state after a counted crossing with travel', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+    const leftPlant = (y: number): RawBox => [100, y, 40, 40];
+    const rightPlant = (y: number): RawBox => [320, y, 40, 40];
+
+    stepTripwireTracker(state, [leftPlant(450), rightPlant(300)], geom, 53);
+    stepTripwireTracker(state, [leftPlant(470), rightPlant(320)], geom, 53);
+
+    expect(state.countTotal).toBe(1);
+    expect(state.totalM).toBeGreaterThan(0);
+    expect(state.cantidadTotalXHect).toBeGreaterThan(0);
+    expect(state.densidadM2).toBeCloseTo(state.cantidadTotalXHect / 10000, 8);
+    expect(state.densidadAcre).toBeCloseTo(state.cantidadTotalXHect / 2.47105, 8);
+  });
+});
+
+describe('NMS and tracker reset (pdiMath)', () => {
+  test('nonMaxSuppressionFast drops heavily overlapping boxes and keeps distant ones', () => {
+    const kept = nonMaxSuppressionFast(
+      [
+        [100, 100, 50, 50],
+        [102, 102, 48, 48],
+        [300, 200, 50, 50],
+      ],
+      0.8,
+    );
+
+    expect(kept).toHaveLength(2);
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        [102, 102, 48, 48],
+        [300, 200, 50, 50],
+      ]),
+    );
+  });
+
+  test('resetTrackerState clears counts, tracks and odometry', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+    stepTripwireTracker(state, [[100, 450, 40, 40], [320, 300, 40, 40]], geom, 53);
+    stepTripwireTracker(state, [[100, 470, 40, 40], [320, 320, 40, 40]], geom, 53);
+    expect(state.countTotal).toBe(1);
+
+    resetTrackerState(state);
+
+    expect(state).toMatchObject({
+      doInitialize: true,
+      bboxesOld: [],
+      tracks: [],
+      nextTrackId: 1,
+      countTotal: 0,
+      totalM: 0,
+      cantidadTotalXHect: 0,
+      densidadM2: 0,
+      densidadAcre: 0,
+    });
   });
 });

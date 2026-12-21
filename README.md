@@ -1,25 +1,31 @@
 # plantcounting
 
-Web proof-of-concept for plant counting along furrows (PDI), ported from the legacy PlantCensus Android app.
+React Native app for plant counting along furrows (PDI), ported from the legacy PlantCensus Android app.
 
-## Web app
+## Mobile app
 
 ```bash
-cd web
+cd mobile
+npm install
 npm start
 ```
 
-Open http://localhost:8080
+In another terminal:
 
-Optional demo clips: place files under `web/src/videos/` (that folder is gitignored).
+```bash
+cd mobile
+npm run ios
+# or
+npm run android
+```
 
 ```bash
 npm test
 ```
 
-Runs the PDI unit tests (`test-pdi.mjs`).
+Runs the Jest suite for the counting engine, persistence, reports, GPS, and app flows.
 
 ## Layout
 
-- `web/` — browser UI and PDI engine (`src/pdi.js`)
+- `mobile/` — React Native app and PDI engine
 - `legacy/` — original APK artifacts and decompiled reference code
