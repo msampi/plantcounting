@@ -171,3 +171,60 @@ describe('Persistent 1-to-1 tripwire tracker (pdiMath)', () => {
     expect(stateSplit.countTotal).toBe(2);
   });
 });
+
+describe('Walked distance visual odometry (pdiMath)', () => {
+  const leftPlant = (y: number): RawBox => [100, y, 40, 40]; // cx = 120
+  const rightPlant = (y: number): RawBox => [320, y, 40, 40]; // cx = 340
+
+  test('does not add meters on the first frame or with a single tracked plant', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+
+    stepTripwireTracker(state, [leftPlant(300), rightPlant(300)], geom, 53);
+    expect(state.totalM).toBe(0);
+
+    const single = createTrackerState();
+    stepTripwireTracker(single, [leftPlant(300)], geom, 53);
+    stepTripwireTracker(single, [leftPlant(312)], geom, 53);
+    expect(single.totalM).toBe(0);
+  });
+
+  test('sums median downward pixel travel converted with the calibration scale', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+    const dy = 12;
+
+    stepTripwireTracker(state, [leftPlant(280), rightPlant(280)], geom, 53);
+    stepTripwireTracker(state, [leftPlant(280 + dy), rightPlant(280 + dy)], geom, 53);
+    stepTripwireTracker(state, [leftPlant(280 + 2 * dy), rightPlant(280 + 2 * dy)], geom, 53);
+    stepTripwireTracker(state, [leftPlant(280 + 3 * dy), rightPlant(280 + 3 * dy)], geom, 53);
+
+    expect(state.countTotal).toBe(0);
+    expect(state.totalM).toBeCloseTo(3 * dy * geom.escalaPXaM, 8);
+  });
+
+  test('uses plant motion, not the gap to the next plant, when a blob crosses yLine', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+
+    // Two plants far apart: old gap method would add the large gap on the crossing.
+    stepTripwireTracker(state, [leftPlant(450), rightPlant(300)], geom, 53); // cy 470 / 320
+    stepTripwireTracker(state, [leftPlant(470), rightPlant(320)], geom, 53); // cy 490 / 340
+
+    expect(state.countTotal).toBe(1);
+    expect(state.totalM).toBeCloseTo(20 * geom.escalaPXaM, 8);
+    expect(state.totalM).toBeLessThan(100 * geom.escalaPXaM);
+  });
+
+  test('ignores sub-threshold jitter and does not invent travel without matches', () => {
+    const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const state = createTrackerState();
+
+    stepTripwireTracker(state, [leftPlant(300), rightPlant(300)], geom, 53);
+    stepTripwireTracker(state, [leftPlant(301), rightPlant(301)], geom, 53);
+    expect(state.totalM).toBe(0);
+
+    stepTripwireTracker(state, [], geom, 53);
+    expect(state.totalM).toBe(0);
+  });
+});

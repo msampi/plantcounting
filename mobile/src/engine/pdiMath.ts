@@ -8,6 +8,8 @@
  *   used identically in both Calibrate and Count modes with no asymmetric upper cap.
  * - Persistent 1-to-1 track matching with per-furrow gating, missed-frame tolerance, and a
  *   one-shot `counted` flag to eliminate jitter and split-blob double counts.
+ * - Walked distance from visual odometry: median downward pixel travel of matched plants,
+ *   converted with the calibration px→m scale. Independent of plant spacing.
  */
 import type { BoundingBox, CountMetrics } from '../types/app';
 
@@ -69,6 +71,8 @@ export const PDI_LEGACY_CONSTANTS = {
   ANCHO_MIN_INI: 40,
   CANT_SURCOS_VISIBLES: 2,
   NMS_OVERLAP_THRESH: 0.9,
+  MIN_ODOMETRY_TRACKS: 2,
+  ODOMETRY_MIN_DY: 1.5,
 } as const;
 
 export function createTrackerState(): TrackerState {
@@ -292,6 +296,40 @@ export function computeFinalMetrics(
   };
 }
 
+function medianOf(values: number[]): number {
+  'worklet';
+  const n = values.length;
+  if (n === 0) {
+    return 0;
+  }
+  const sorted = values.slice();
+  sorted.sort((a, b) => a - b);
+  const mid = Math.trunc(n / 2);
+  if (n % 2 === 1) {
+    return sorted[mid];
+  }
+  return (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * Adds walked meters from camera motion: median downward displacement of matched
+ * plants this frame, converted with the furrow calibration scale.
+ */
+function accumulateTravelMeters(
+  state: TrackerState,
+  matchedDy: number[],
+  geom: GeometryParams,
+): void {
+  'worklet';
+  if (matchedDy.length < PDI_LEGACY_CONSTANTS.MIN_ODOMETRY_TRACKS) {
+    return;
+  }
+  const travelPx = medianOf(matchedDy);
+  if (travelPx > PDI_LEGACY_CONSTANTS.ODOMETRY_MIN_DY) {
+    state.totalM += travelPx * geom.escalaPXaM;
+  }
+}
+
 /**
  * Persistent 1-to-1 tripwire tracker with furrow gating, missed-frame tolerance, and
  * one-shot `counted` flag per track (eliminating jitter and split-blob double counts).
@@ -305,7 +343,6 @@ export function stepTripwireTracker(
 ): BoundingBox[] {
   'worklet';
   const rendered: BoundingBox[] = [];
-  const factorPersp = Math.max(0.1, 1 - (0.3 * geom.distEntreSurcosPX) / geom.width);
 
   const filteredBoxes: RawBox[] = [];
   for (let i = 0; i < rawContoursBoxes.length; i++) {
@@ -327,7 +364,6 @@ export function stepTripwireTracker(
       state.bboxesOld = bboxesNew;
       state.tracks = [];
 
-      let distNextBlob = 2 * geom.height;
       for (let i = 0; i < bboxesNew.length; i++) {
         const b = bboxesNew[i];
         const cx = Math.trunc(b[0] + b[2] / 2);
@@ -348,11 +384,6 @@ export function stepTripwireTracker(
           missedFrames: 0,
         });
 
-        const distBlob = geom.yLine - cy;
-        if (distBlob > 0 && distBlob < distNextBlob) {
-          distNextBlob = distBlob;
-        }
-
         rendered.push({
           x: b[0],
           y: b[1],
@@ -360,10 +391,6 @@ export function stepTripwireTracker(
           h: b[3],
           status: alreadyBelow ? 'counted' : 'pending',
         });
-      }
-
-      if (distNextBlob < 2 * geom.height) {
-        state.totalM += (distNextBlob * geom.escalaPXaM) / factorPersp;
       }
     }
   } else {
@@ -426,8 +453,8 @@ export function stepTripwireTracker(
       matchedDet.push(false);
     }
 
-    let countedThisFrame = false;
     const nextTracks: TrackedPlant[] = [];
+    const matchedDy: number[] = [];
 
     for (let c = 0; c < candidates.length; c++) {
       const pair = candidates[c];
@@ -440,11 +467,11 @@ export function stepTripwireTracker(
       const tr = state.tracks[pair.tIdx];
       const det = detMeta[pair.dIdx];
       const prevCy = tr.cy;
+      matchedDy.push(det.cy - prevCy);
 
       let counted = tr.counted;
       if (!counted && prevCy < geom.yLine && det.cy >= geom.yLine) {
         counted = true;
-        countedThisFrame = true;
         // When splitMergedPlants is enabled, blobs taller than 2x the blue reference square
         // estimate multiple clustered plants; otherwise 1 contour = 1 plant.
         const cantPlantas =
@@ -527,18 +554,7 @@ export function stepTripwireTracker(
       }
     }
 
-    if (countedThisFrame) {
-      let distNextBlob = 2 * geom.height;
-      for (let k = 0; k < detMeta.length; k++) {
-        const distBlob = geom.yLine - detMeta[k].cy;
-        if (distBlob > 0 && distBlob < distNextBlob) {
-          distNextBlob = distBlob;
-        }
-      }
-      if (distNextBlob < 2 * geom.height) {
-        state.totalM += (distNextBlob * geom.escalaPXaM) / factorPersp;
-      }
-    }
+    accumulateTravelMeters(state, matchedDy, geom);
 
     state.tracks = nextTracks;
     state.bboxesOld = bboxesNew;
