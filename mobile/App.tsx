@@ -205,6 +205,8 @@ export default function App() {
 
     try {
       const paths = await generateLegacyReports(profile, lastMetrics, finalCoords, language);
+      stopCameraSession();
+      setCurrentScreen('Home');
       setDialog({ type: 'reportSuccess', paths });
     } catch (err) {
       setDialog({
@@ -212,7 +214,7 @@ export default function App() {
         message: err instanceof Error ? err.message : String(err),
       });
     }
-  }, [gps, language, profile, lastMetrics]);
+  }, [gps, language, lastMetrics, profile, stopCameraSession]);
 
   const persistFinishedCount = useCallback(async () => {
     if (!profile.cultivo) {
@@ -253,9 +255,11 @@ export default function App() {
   );
 
   const handleConfirmGenerateReport = useCallback(() => {
+    stopCameraSession();
+    setCurrentScreen('Home');
     setDialog({ type: 'none' });
     runReportGeneration();
-  }, [runReportGeneration]);
+  }, [runReportGeneration, stopCameraSession]);
 
   const parsedFurrowCm = parseInt(profile.distEntreSurcosCM, 10);
   const distEntreSurcosCM =

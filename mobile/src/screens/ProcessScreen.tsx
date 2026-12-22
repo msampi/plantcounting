@@ -443,7 +443,7 @@ export function ProcessScreen({
                   })
                 }
               >
-                <Text style={styles.debugChipText}>
+                <Text style={[styles.debugChipText, debugSettings.showMask && styles.debugChipTextActive]}>
                   {debugSettings.showMask ? 'Mask: ON' : 'Mask: OFF'}
                 </Text>
               </TouchableOpacity>
@@ -457,7 +457,12 @@ export function ProcessScreen({
                   })
                 }
               >
-                <Text style={styles.debugChipText}>
+                <Text
+                  style={[
+                    styles.debugChipText,
+                    debugSettings.splitMergedPlants && styles.debugChipTextActive,
+                  ]}
+                >
                   {debugSettings.splitMergedPlants ? 'Pegadas: ON' : 'Pegadas: OFF'}
                 </Text>
               </TouchableOpacity>
@@ -764,6 +769,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  debugChipTextActive: {
+    color: COLORS.greenInk,
+  },
   permissionBox: {
     flex: 1,
     justifyContent: 'center',
@@ -784,7 +792,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   permissionBtnText: {
-    color: COLORS.onPrimary,
+    color: COLORS.greenInk,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -868,7 +876,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.disabledBg,
   },
   primaryBtnText: {
-    color: COLORS.onPrimary,
+    color: COLORS.greenInk,
     fontSize: 15.5,
     fontWeight: '600',
     textAlign: 'center',

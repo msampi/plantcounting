@@ -3,7 +3,7 @@
  * Camera measurement colors stay as in the legacy PDI overlay.
  */
 export const COLORS = {
-  primary: '#1C7A3D',
+  primary: '#38c172',
   primaryDark: '#124F28',
   greenInk: '#0F3D1F',
   greenSoft: '#E7F4EB',

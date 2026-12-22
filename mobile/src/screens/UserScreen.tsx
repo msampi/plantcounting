@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   continueBtnText: {
-    color: COLORS.onPrimary,
+    color: COLORS.greenInk,
     fontSize: 16,
     fontWeight: '600',
   },

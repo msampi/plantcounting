@@ -162,6 +162,6 @@ const styles = StyleSheet.create({
     color: COLORS.greenInk,
   },
   primaryText: {
-    color: COLORS.onPrimary,
+    color: COLORS.greenInk,
   },
 });

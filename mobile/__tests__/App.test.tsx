@@ -160,6 +160,8 @@ describe('App flows', () => {
 
     fireEvent.press(screen.getByText('Generar'));
     await waitFor(() => expect(screen.getByText('Informe generado')).toBeTruthy());
+    expect(screen.getByText('Conteos anteriores')).toBeTruthy();
+    expect(screen.getByText('LA ESPERANZA')).toBeTruthy();
 
     const stamp = todayStamp();
     const txt = readMockFile(`/mock/docs/ConteoGyD/Reportes/${stamp}-Reportes.txt`);
