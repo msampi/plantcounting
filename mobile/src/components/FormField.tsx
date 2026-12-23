@@ -12,6 +12,7 @@ interface FormFieldProps {
   keyboardType?: 'default' | 'number-pad' | 'phone-pad' | 'email-address';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   secureTextEntry?: boolean;
+  onDark?: boolean;
   onFocus: () => void;
   onBlur: () => void;
   onChangeText: (text: string) => void;
@@ -27,18 +28,26 @@ export function FormField({
   keyboardType = 'default',
   autoCapitalize = 'characters',
   secureTextEntry,
+  onDark,
   onFocus,
   onBlur,
   onChangeText,
 }: FormFieldProps) {
   return (
     <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, error && styles.errorText]}>
+      <Text style={[styles.fieldLabel, onDark && styles.fieldLabelOnDark, error && styles.errorText]}>
         {label}
-        {optional ? <Text style={styles.optional}> {optional}</Text> : null}
+        {optional ? (
+          <Text style={[styles.optional, onDark && styles.optionalOnDark]}> {optional}</Text>
+        ) : null}
       </Text>
       <TextInput
-        style={[styles.input, focused && styles.inputFocused, error && styles.inputError]}
+        style={[
+          styles.input,
+          onDark && styles.inputOnDark,
+          focused && styles.inputFocused,
+          error && styles.inputError,
+        ]}
         placeholderTextColor={error ? COLORS.error : COLORS.textSecondary}
         value={value}
         keyboardType={keyboardType}
@@ -50,7 +59,9 @@ export function FormField({
         onChangeText={onChangeText}
       />
       {(focused || error) && (
-        <Text style={[styles.helperText, error && styles.errorText]}>{helper}</Text>
+        <Text style={[styles.helperText, onDark && styles.helperTextOnDark, error && styles.errorText]}>
+          {helper}
+        </Text>
       )}
     </View>
   );
@@ -70,6 +81,12 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: '#8B998F',
   },
+  fieldLabelOnDark: {
+    color: COLORS.onPrimary,
+  },
+  optionalOnDark: {
+    color: 'rgba(255,255,255,0.62)',
+  },
   input: {
     height: 48,
     borderWidth: 1,
@@ -79,6 +96,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 17,
     color: COLORS.textPrimary,
+  },
+  inputOnDark: {
+    borderColor: 'rgba(255,255,255,0.28)',
   },
   inputFocused: {
     borderColor: COLORS.primary,
@@ -92,6 +112,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 4,
+  },
+  helperTextOnDark: {
+    color: 'rgba(255,255,255,0.72)',
   },
   errorText: {
     color: COLORS.error,

@@ -303,7 +303,12 @@ export default function App() {
           onRightPress={showNewCountAction ? handleNewCount : undefined}
         />
 
-        <View style={styles.content}>
+        <View
+          style={[
+            styles.content,
+            !authUser && authScreen === 'Login' && styles.authContent,
+          ]}
+        >
           {booting ? null : !authUser ? (
             authScreen === 'Login' ? (
               <LoginScreen
@@ -470,5 +475,8 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     backgroundColor: COLORS.screenBg,
+  },
+  authContent: {
+    backgroundColor: COLORS.primaryDark,
   },
 });

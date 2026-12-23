@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
 } from 'react-native';
 import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
+
+const LOGO_WHITE = require('../assets/logo-white.png');
 
 interface LoginScreenProps {
   strings: AppStrings;
@@ -50,6 +52,13 @@ export function LoginScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Image
+          source={LOGO_WHITE}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityRole="image"
+          accessibilityLabel="Plant Counting"
+        />
         <Text style={styles.title}>{strings.auth.loginTitle}</Text>
         <Text style={styles.demoHint}>{strings.auth.demoHint}</Text>
 
@@ -61,6 +70,7 @@ export function LoginScreen({
           focused={focusedField === 'email'}
           keyboardType="email-address"
           autoCapitalize="none"
+          onDark
           onFocus={() => setFocusedField('email')}
           onBlur={() => setFocusedField(null)}
           onChangeText={setEmail}
@@ -73,6 +83,7 @@ export function LoginScreen({
           focused={focusedField === 'password'}
           autoCapitalize="none"
           secureTextEntry
+          onDark
           onFocus={() => setFocusedField('password')}
           onBlur={() => setFocusedField(null)}
           onChangeText={setPassword}
@@ -99,26 +110,33 @@ export function LoginScreen({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: COLORS.screenBg,
+    backgroundColor: COLORS.primaryDark,
   },
   content: {
+    flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: 20,
     paddingBottom: 32,
+  },
+  logo: {
+    width: 220,
+    height: 190,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: COLORS.onPrimary,
     marginBottom: 8,
   },
   demoHint: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: 'rgba(255,255,255,0.72)',
     marginBottom: 20,
   },
   error: {
-    color: COLORS.error,
+    color: '#FFB4A8',
     fontSize: 14,
     marginBottom: 8,
   },
