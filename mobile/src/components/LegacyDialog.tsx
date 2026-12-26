@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { CustomText } from './CustomText';
 import { COLORS } from '../theme/colors';
 
 export interface DialogAction {
@@ -39,15 +40,15 @@ export function LegacyDialog({
     >
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+          <CustomText style={styles.title}>{title}</CustomText>
+          <CustomText style={styles.message}>{message}</CustomText>
 
           {stats && stats.length > 0 && (
             <View style={styles.stats}>
               {stats.map((stat) => (
                 <View key={stat.label} style={styles.stat}>
-                  <Text style={styles.statValue}>{stat.value}</Text>
-                  <Text style={styles.statLabel}>{stat.label}</Text>
+                  <CustomText style={styles.statValue}>{stat.value}</CustomText>
+                  <CustomText style={styles.statLabel}>{stat.label}</CustomText>
                 </View>
               ))}
             </View>
@@ -63,9 +64,9 @@ export function LegacyDialog({
                     onPress={act.onPress}
                     style={[styles.button, isPrimary ? styles.primaryBtn : styles.quietBtn]}
                   >
-                    <Text style={[styles.btnText, isPrimary ? styles.primaryText : styles.quietText]}>
+                    <CustomText style={[styles.btnText, isPrimary ? styles.primaryText : styles.quietText]}>
                       {act.label}
-                    </Text>
+                    </CustomText>
                   </TouchableOpacity>
                 );
               })}

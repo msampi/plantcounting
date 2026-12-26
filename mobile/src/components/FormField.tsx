@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { CustomText, CustomTextInput } from './CustomText';
 
 interface FormFieldProps {
   label: string;
@@ -35,13 +36,13 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, onDark && styles.fieldLabelOnDark, error && styles.errorText]}>
+      <CustomText style={[styles.fieldLabel, onDark && styles.fieldLabelOnDark, error && styles.errorText]}>
         {label}
         {optional ? (
-          <Text style={[styles.optional, onDark && styles.optionalOnDark]}> {optional}</Text>
+          <CustomText style={[styles.optional, onDark && styles.optionalOnDark]}> {optional}</CustomText>
         ) : null}
-      </Text>
-      <TextInput
+      </CustomText>
+      <CustomTextInput
         style={[
           styles.input,
           onDark && styles.inputOnDark,
@@ -59,9 +60,9 @@ export function FormField({
         onChangeText={onChangeText}
       />
       {(focused || error) && (
-        <Text style={[styles.helperText, onDark && styles.helperTextOnDark, error && styles.errorText]}>
+        <CustomText style={[styles.helperText, onDark && styles.helperTextOnDark, error && styles.errorText]}>
           {helper}
-        </Text>
+        </CustomText>
       )}
     </View>
   );

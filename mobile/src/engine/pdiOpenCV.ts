@@ -259,16 +259,18 @@ export function getUprightRotation(
         return '0deg';
     }
   }
-  // On Android back camera, sensorRotationDegrees=90 maps to landscape-left (needs 90deg CW)
+  // Android back-camera buffers are landscape (sensor 90°) even when the activity is
+  // portrait. VisionCamera often reports 'portrait' for the UI orientation, so treating
+  // that as 0deg leaves plants sideways. Field testing: 90deg CW is the upright buffer.
   switch (frameOrientation) {
-    case 'landscape-left':
-      return '90deg';
     case 'landscape-right':
       return '270deg';
     case 'portrait-upside-down':
       return '180deg';
+    case 'landscape-left':
+    case 'portrait':
     default:
-      return '0deg';
+      return '90deg';
   }
 }
 

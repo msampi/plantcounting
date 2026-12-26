@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { CustomText } from './CustomText';
 import { COLORS } from '../theme/colors';
 
 export interface DropdownOption<T extends string> {
@@ -27,7 +28,7 @@ export function DropdownModal<T extends string>({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <View style={styles.sheet}>
-          <Text style={styles.title}>{title}</Text>
+          <CustomText style={styles.title}>{title}</CustomText>
           {options.map((opt) => (
             <TouchableOpacity
               key={opt.key}
@@ -37,7 +38,7 @@ export function DropdownModal<T extends string>({
                 onClose();
               }}
             >
-              <Text style={styles.optionLabel}>{opt.label}</Text>
+              <CustomText style={styles.optionLabel}>{opt.label}</CustomText>
             </TouchableOpacity>
           ))}
         </View>

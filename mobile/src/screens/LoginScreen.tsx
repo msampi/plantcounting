@@ -5,9 +5,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
 } from 'react-native';
+import { CustomText } from '../components/CustomText';
 import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
@@ -59,8 +59,8 @@ export function LoginScreen({
           accessibilityRole="image"
           accessibilityLabel="Plant Counting"
         />
-        <Text style={styles.title}>{strings.auth.loginTitle}</Text>
-        <Text style={styles.demoHint}>{strings.auth.demoHint}</Text>
+        <CustomText style={styles.title}>{strings.auth.loginTitle}</CustomText>
+        <CustomText style={styles.demoHint}>{strings.auth.demoHint}</CustomText>
 
         <FormField
           label={strings.auth.email}
@@ -89,18 +89,18 @@ export function LoginScreen({
           onChangeText={setPassword}
         />
 
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+        {errorMessage ? <CustomText style={styles.error}>{errorMessage}</CustomText> : null}
 
         <TouchableOpacity onPress={onForgotPassword} style={styles.linkBtn}>
-          <Text style={styles.link}>{strings.auth.forgotPassword}</Text>
+          <CustomText style={styles.link}>{strings.auth.forgotPassword}</CustomText>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.primaryBtn} onPress={handleLogin}>
-          <Text style={styles.primaryBtnText}>{strings.auth.login}</Text>
+          <CustomText style={styles.primaryBtnText}>{strings.auth.login}</CustomText>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={onGoRegister} style={styles.linkBtn}>
-          <Text style={styles.link}>{strings.auth.noAccount}</Text>
+          <CustomText style={styles.link}>{strings.auth.noAccount}</CustomText>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

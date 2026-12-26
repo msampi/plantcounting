@@ -1,5 +1,6 @@
 import React from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { CustomText } from '../components/CustomText';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 import type { CountRecord, Language } from '../types/app';
@@ -22,7 +23,7 @@ function formatCountDate(iso: string, language: Language): string {
 export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreenProps) {
   return (
     <View style={styles.root}>
-      <Text style={styles.heading}>{strings.home.title}</Text>
+      <CustomText style={styles.heading}>{strings.home.title}</CustomText>
       <FlatList
         style={styles.listArea}
         data={counts}
@@ -30,21 +31,21 @@ export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreen
         contentContainerStyle={counts.length === 0 ? styles.emptyList : styles.list}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{strings.home.emptyTitle}</Text>
-            <Text style={styles.emptyBody}>{strings.home.emptyBody}</Text>
+            <CustomText style={styles.emptyTitle}>{strings.home.emptyTitle}</CustomText>
+            <CustomText style={styles.emptyBody}>{strings.home.emptyBody}</CustomText>
           </View>
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
             <View style={styles.cardMain}>
-              <Text style={styles.fieldName} numberOfLines={1}>
+              <CustomText style={styles.fieldName} numberOfLines={1}>
                 {item.campo}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
+              </CustomText>
+              <CustomText style={styles.meta} numberOfLines={1}>
                 {strings.home.lotLabel(item.lote)} · {strings.user.crops[item.cultivo]}
-              </Text>
+              </CustomText>
             </View>
-            <Text style={styles.date}>{formatCountDate(item.fecha, language)}</Text>
+            <CustomText style={styles.date}>{formatCountDate(item.fecha, language)}</CustomText>
           </View>
         )}
       />
@@ -55,7 +56,7 @@ export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreen
           style={styles.primaryBtn}
           onPress={onNewCount}
         >
-          <Text style={styles.primaryBtnText}>{strings.home.newCount}</Text>
+          <CustomText style={styles.primaryBtnText}>{strings.home.newCount}</CustomText>
         </TouchableOpacity>
       </View>
     </View>

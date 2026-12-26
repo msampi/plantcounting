@@ -4,10 +4,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { CustomText } from '../components/CustomText';
 import { DropdownModal, type DropdownOption } from '../components/DropdownModal';
 import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
@@ -86,7 +86,7 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.group}>{strings.user.sectionPlot}</Text>
+        <CustomText style={styles.group}>{strings.user.sectionPlot}</CustomText>
         <FormField
           label={strings.user.fieldHint}
           helper={strings.user.fieldHelper}
@@ -109,32 +109,32 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
           onChangeText={(t) => updateUpper('lote', t)}
         />
 
-        <Text style={styles.group}>{strings.user.sectionMeasure}</Text>
+        <CustomText style={styles.group}>{strings.user.sectionMeasure}</CustomText>
         <View style={styles.dropdownRow}>
           <TouchableOpacity
             style={[styles.selectBtn, errors.cultivo && styles.selectBtnError]}
             onPress={() => setCropModalOpen(true)}
           >
-            <Text style={styles.selectKicker}>{strings.user.cropDefault}</Text>
-            <Text
+            <CustomText style={styles.selectKicker}>{strings.user.cropDefault}</CustomText>
+            <CustomText
               style={[styles.selectValue, !profile.cultivo && styles.selectPlaceholder]}
               numberOfLines={1}
             >
               {cropBtnText}
-            </Text>
+            </CustomText>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.selectBtn, errors.unidades && styles.selectBtnError]}
             onPress={() => setUnitModalOpen(true)}
           >
-            <Text style={styles.selectKicker}>{strings.user.unitsDefault}</Text>
-            <Text
+            <CustomText style={styles.selectKicker}>{strings.user.unitsDefault}</CustomText>
+            <CustomText
               style={[styles.selectValue, !profile.unidades && styles.selectPlaceholder]}
               numberOfLines={1}
             >
               {unitBtnText}
-            </Text>
+            </CustomText>
           </TouchableOpacity>
         </View>
 
@@ -160,7 +160,7 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
 
       <View style={styles.footer}>
         <TouchableOpacity style={styles.continueBtn} onPress={handleContinuePress}>
-          <Text style={styles.continueBtnText}>{strings.user.continue}</Text>
+          <CustomText style={styles.continueBtnText}>{strings.user.continue}</CustomText>
         </TouchableOpacity>
       </View>
 

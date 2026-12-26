@@ -15,8 +15,8 @@ describe('getUprightRotation', () => {
 
   test('maps Android back-camera orientations to an upright buffer', () => {
     expect(getUprightRotation('landscape-left', 'auto', false)).toBe('90deg');
+    expect(getUprightRotation('portrait', 'auto', false)).toBe('90deg');
     expect(getUprightRotation('landscape-right', 'auto', false)).toBe('270deg');
     expect(getUprightRotation('portrait-upside-down', 'auto', false)).toBe('180deg');
-    expect(getUprightRotation('portrait', 'auto', false)).toBe('0deg');
   });
 });

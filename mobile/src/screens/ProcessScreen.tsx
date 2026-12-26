@@ -4,7 +4,6 @@ import {
   Linking,
   Platform,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -19,6 +18,7 @@ import {
 import { useResizePlugin } from 'vision-camera-resize-plugin';
 import { useRunOnJS, useSharedValue } from 'react-native-worklets-core';
 import { CameraOverlay } from '../components/CameraOverlay';
+import { CustomText } from '../components/CustomText';
 import {
   computeCalibrationGeometry,
   createTrackerState,
@@ -44,14 +44,6 @@ declare const global: {
 const PROC_WIDTH = PDI_LEGACY_CONSTANTS.PROCESS_WIDTH;
 const PROC_HEIGHT = PDI_LEGACY_CONSTANTS.PROCESS_HEIGHT;
 const IS_IOS = Platform.OS === 'ios';
-
-const ROTATION_OPTIONS: DebugSettings['rotationOverride'][] = [
-  'auto',
-  '0deg',
-  '90deg',
-  '180deg',
-  '270deg',
-];
 
 interface ProcessScreenProps {
   strings: AppStrings;
@@ -112,7 +104,6 @@ export function ProcessScreen({
   gps,
   debugSettings,
   onChangeCalibration,
-  onChangeDebugSettings,
   onToggleCamera,
   onToggleCount,
   onMetricsUpdate,
@@ -127,7 +118,6 @@ export function ProcessScreen({
   ]);
   const { resize } = useResizePlugin();
 
-  const [debugOpen, setDebugOpen] = useState(false);
   const [overlay, setOverlay] = useState<FrameOverlayState>(() =>
     makeIdleOverlay(calibration, distEntreSurcosCM),
   );
@@ -360,18 +350,18 @@ export function ProcessScreen({
           </>
         ) : isCameraPlaying && !hasPermission ? (
           <View style={styles.permissionBox}>
-            <Text style={styles.permissionText}>{strings.process.cameraPermissionTitle}</Text>
-            <Text style={styles.permissionBody}>{strings.process.cameraPermissionBody}</Text>
+            <CustomText style={styles.permissionText}>{strings.process.cameraPermissionTitle}</CustomText>
+            <CustomText style={styles.permissionBody}>{strings.process.cameraPermissionBody}</CustomText>
             <TouchableOpacity style={styles.permissionBtn} onPress={handleRequestCameraPermission}>
-              <Text style={styles.permissionBtnText}>{strings.process.grantPermission}</Text>
+              <CustomText style={styles.permissionBtnText}>{strings.process.grantPermission}</CustomText>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => Linking.openSettings()}>
-              <Text style={styles.settingsLink}>{strings.process.openSettings}</Text>
+              <CustomText style={styles.settingsLink}>{strings.process.openSettings}</CustomText>
             </TouchableOpacity>
           </View>
         ) : isCameraPlaying && !device ? (
           <View style={styles.permissionBox}>
-            <Text style={styles.permissionText}>{strings.process.noCameraDevice}</Text>
+            <CustomText style={styles.permissionText}>{strings.process.noCameraDevice}</CustomText>
           </View>
         ) : null}
 
@@ -380,220 +370,116 @@ export function ProcessScreen({
             <View style={styles.idleMark}>
               <View style={styles.idleLens} />
             </View>
-            <Text style={styles.idleTitle}>{strings.process.cameraIdleTitle}</Text>
-            <Text style={styles.idleBody}>{strings.process.cameraIdleBody}</Text>
+            <CustomText style={styles.idleTitle}>{strings.process.cameraIdleTitle}</CustomText>
+            <CustomText style={styles.idleBody}>{strings.process.cameraIdleBody}</CustomText>
           </View>
         ) : null}
 
         <View style={styles.gpsChip} pointerEvents="none">
-          <Text style={styles.gpsKicker}>GPS</Text>
+          <CustomText style={styles.gpsKicker}>GPS</CustomText>
           {strings.process
             .gpsLabel(gps.lat, gps.lon)
             .split('\n')
             .map((line, index) => (
-              <Text key={index} style={styles.gpsCoord}>
+              <CustomText key={index} style={styles.gpsCoord}>
                 {line}
-              </Text>
+              </CustomText>
             ))}
         </View>
 
-        {/* Discreet field-testing Debug pill at top-right */}
         {isCounting ? (
           <View style={styles.countAnchor} pointerEvents="none">
             <View style={styles.countChip}>
-              <Text style={styles.countValue}>{overlay.metrics.countTotal}</Text>
-              <Text style={styles.countLabel}>{strings.process.plantsChip}</Text>
+              <CustomText style={styles.countValue}>{overlay.metrics.countTotal}</CustomText>
+              <CustomText style={styles.countLabel}>{strings.process.plantsChip}</CustomText>
             </View>
           </View>
         ) : null}
+      </View>
 
-        <TouchableOpacity
-          style={styles.debugPill}
-          onPress={() => setDebugOpen((v) => !v)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.debugPillText}>
-            {debugOpen ? '✕ DBG' : `DBG${isCameraPlaying ? ` ${overlay.fps}fps` : ''}`}
-          </Text>
-        </TouchableOpacity>
-
-        {debugOpen && (
-          <View style={styles.debugPanel}>
-            <Text style={styles.debugRowText}>
-              {`N=${overlay.metrics.countTotal} | M=${overlay.metrics.totalM.toFixed(2)}m | Pl/ha=${Math.round(overlay.metrics.cantidadTotalXHect)}`}
-            </Text>
-            <Text style={styles.debugRowText}>
-              {`min=${overlay.anchoMin}px (${overlay.areaMin}px²) | surco=${overlay.distEntreSurcosPX}px (${distEntreSurcosCM}cm) | área=±${overlay.corridorHalfWidth}px`}
-            </Text>
-            {overlay.debugFrameInfo ? (
-              <Text style={styles.debugRowText}>{`Frame: ${overlay.debugFrameInfo}`}</Text>
-            ) : null}
-
-            <View style={styles.debugInlineRow}>
-              <Text style={styles.debugLabel}>{`H_min Verde: ${debugSettings.lowHCount}`}</Text>
+      <View style={[styles.controlsArea, isCounting && styles.controlsAreaCounting]}>
+        {!isCounting ? (
+          <>
+            <View style={styles.sliderBlock}>
+              <View style={styles.sliderTop}>
+                <CustomText style={styles.sliderLabel}>{strings.process.setDistance}</CustomText>
+                <CustomText style={styles.sliderValue}>{calibration.distanceSlider}</CustomText>
+              </View>
               <Slider
-                style={styles.debugSlider}
-                minimumValue={15}
-                maximumValue={50}
+                style={styles.slider}
+                minimumValue={1}
+                maximumValue={100}
                 step={1}
-                value={debugSettings.lowHCount}
+                value={calibration.distanceSlider}
                 minimumTrackTintColor={COLORS.primary}
-                maximumTrackTintColor="#FFFFFF"
+                maximumTrackTintColor="#D7DFD8"
                 thumbTintColor={COLORS.primary}
-                onValueChange={(v) => {
-                  const val = Math.round(v);
-                  onChangeDebugSettings({
-                    ...debugSettings,
-                    lowHCalibrate: val,
-                    lowHCount: val,
-                  });
-                }}
+                onValueChange={(value) =>
+                  onChangeCalibration({
+                    ...calibration,
+                    distanceSlider: Math.round(value),
+                  })
+                }
               />
             </View>
 
-            <View style={styles.debugButtonsRow}>
-              <TouchableOpacity
-                style={[styles.debugChip, debugSettings.showMask && styles.debugChipActive]}
-                onPress={() =>
-                  onChangeDebugSettings({
-                    ...debugSettings,
-                    showMask: !debugSettings.showMask,
+            <View style={styles.sliderBlock}>
+              <View style={styles.sliderTop}>
+                <CustomText style={styles.sliderLabel}>{strings.process.setReadingArea}</CustomText>
+                <CustomText style={styles.sliderValue}>{`${calibration.readingAreaSlider}%`}</CustomText>
+              </View>
+              <Slider
+                style={styles.slider}
+                minimumValue={10}
+                maximumValue={100}
+                step={1}
+                value={calibration.readingAreaSlider}
+                minimumTrackTintColor={COLORS.primary}
+                maximumTrackTintColor="#D7DFD8"
+                thumbTintColor={COLORS.primary}
+                onValueChange={(value) =>
+                  onChangeCalibration({
+                    ...calibration,
+                    readingAreaSlider: Math.round(value),
                   })
                 }
-              >
-                <Text style={[styles.debugChipText, debugSettings.showMask && styles.debugChipTextActive]}>
-                  {debugSettings.showMask ? 'Mask: ON' : 'Mask: OFF'}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.debugChip, debugSettings.splitMergedPlants && styles.debugChipActive]}
-                onPress={() =>
-                  onChangeDebugSettings({
-                    ...debugSettings,
-                    splitMergedPlants: !debugSettings.splitMergedPlants,
-                  })
-                }
-              >
-                <Text
-                  style={[
-                    styles.debugChipText,
-                    debugSettings.splitMergedPlants && styles.debugChipTextActive,
-                  ]}
-                >
-                  {debugSettings.splitMergedPlants ? 'Pegadas: ON' : 'Pegadas: OFF'}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.debugChip}
-                onPress={() => {
-                  const idx = ROTATION_OPTIONS.indexOf(debugSettings.rotationOverride);
-                  const next = ROTATION_OPTIONS[(idx + 1) % ROTATION_OPTIONS.length];
-                  onChangeDebugSettings({ ...debugSettings, rotationOverride: next });
-                }}
-              >
-                <Text style={styles.debugChipText}>{`Rot: ${debugSettings.rotationOverride}`}</Text>
-              </TouchableOpacity>
+              />
             </View>
-          </View>
-        )}
-      </View>
 
-      <View style={styles.controlsArea}>
-        <View style={styles.sliderBlock}>
-          <View style={styles.sliderTop}>
-            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
-              {strings.process.setDistance}
-            </Text>
-            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
-              {calibration.distanceSlider}
-            </Text>
-          </View>
-          <Slider
-            style={styles.slider}
-            minimumValue={1}
-            maximumValue={100}
-            step={1}
-            value={calibration.distanceSlider}
-            disabled={isCounting}
-            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
-            maximumTrackTintColor="#D7DFD8"
-            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
-            onValueChange={(value) =>
-              onChangeCalibration({
-                ...calibration,
-                distanceSlider: Math.round(value),
-              })
-            }
-          />
-        </View>
+            <View style={styles.sliderBlock}>
+              <View style={styles.sliderTop}>
+                <CustomText style={styles.sliderLabel}>{strings.process.setSize}</CustomText>
+                <CustomText style={styles.sliderValue}>{calibration.sizeSlider.toFixed(2)}</CustomText>
+              </View>
+              <Slider
+                style={styles.slider}
+                minimumValue={0.25}
+                maximumValue={3.0}
+                step={0.05}
+                value={calibration.sizeSlider}
+                minimumTrackTintColor={COLORS.primary}
+                maximumTrackTintColor="#D7DFD8"
+                thumbTintColor={COLORS.primary}
+                onValueChange={(value) =>
+                  onChangeCalibration({
+                    ...calibration,
+                    sizeSlider: Number(value.toFixed(2)),
+                  })
+                }
+              />
+            </View>
+          </>
+        ) : null}
 
-        <View style={styles.sliderBlock}>
-          <View style={styles.sliderTop}>
-            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
-              {strings.process.setReadingArea}
-            </Text>
-            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
-              {`${calibration.readingAreaSlider}%`}
-            </Text>
-          </View>
-          <Slider
-            style={styles.slider}
-            minimumValue={10}
-            maximumValue={100}
-            step={1}
-            value={calibration.readingAreaSlider}
-            disabled={isCounting}
-            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
-            maximumTrackTintColor="#D7DFD8"
-            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
-            onValueChange={(value) =>
-              onChangeCalibration({
-                ...calibration,
-                readingAreaSlider: Math.round(value),
-              })
-            }
-          />
-        </View>
-
-        <View style={styles.sliderBlock}>
-          <View style={styles.sliderTop}>
-            <Text style={[styles.sliderLabel, isCounting && styles.sliderLabelLocked]}>
-              {strings.process.setSize}
-            </Text>
-            <Text style={[styles.sliderValue, isCounting && styles.sliderLabelLocked]}>
-              {calibration.sizeSlider.toFixed(2)}
-            </Text>
-          </View>
-          <Slider
-            style={styles.slider}
-            minimumValue={0.25}
-            maximumValue={3.0}
-            step={0.05}
-            value={calibration.sizeSlider}
-            disabled={isCounting}
-            minimumTrackTintColor={isCounting ? '#C5CFC8' : COLORS.primary}
-            maximumTrackTintColor="#D7DFD8"
-            thumbTintColor={isCounting ? '#B7C3BA' : COLORS.primary}
-            onValueChange={(value) =>
-              onChangeCalibration({
-                ...calibration,
-                sizeSlider: Number(value.toFixed(2)),
-              })
-            }
-          />
-        </View>
-
-        <View style={styles.buttonsRow}>
+        <View style={[styles.buttonsRow, isCounting && styles.buttonsRowCounting]}>
           <TouchableOpacity
             style={styles.quietBtn}
             onPress={handleToggleCameraPress}
             activeOpacity={0.8}
           >
-            <Text style={styles.quietBtnText} numberOfLines={2}>
+            <CustomText style={styles.quietBtnText} numberOfLines={2}>
               {isCameraPlaying ? strings.process.stopCamera : strings.process.startCamera}
-            </Text>
+            </CustomText>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -602,12 +488,12 @@ export function ProcessScreen({
             onPress={handleToggleCountPress}
             activeOpacity={0.8}
           >
-            <Text
+            <CustomText
               style={[styles.primaryBtnText, !isCameraPlaying && styles.primaryBtnTextDisabled]}
               numberOfLines={2}
             >
               {isCounting ? strings.process.finishCounting : strings.process.count}
-            </Text>
+            </CustomText>
           </TouchableOpacity>
         </View>
       </View>
@@ -724,72 +610,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.86)',
     fontSize: 14,
   },
-  debugPill: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    backgroundColor: 'rgba(8, 18, 12, 0.45)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  debugPillText: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
-  debugPanel: {
-    position: 'absolute',
-    top: 38,
-    right: 8,
-    left: 8,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    borderRadius: 6,
-    padding: 10,
-    gap: 6,
-  },
-  debugRowText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  debugInlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  debugLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    width: 124,
-  },
-  debugSlider: {
-    flex: 1,
-    height: 30,
-  },
-  debugButtonsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  debugChip: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 4,
-  },
-  debugChipActive: {
-    backgroundColor: COLORS.primary,
-  },
-  debugChipText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  debugChipTextActive: {
-    color: COLORS.greenInk,
-  },
   permissionBox: {
     flex: 1,
     justifyContent: 'center',
@@ -840,6 +660,9 @@ const styles = StyleSheet.create({
     elevation: 8,
     zIndex: 2,
   },
+  controlsAreaCounting: {
+    paddingTop: 10,
+  },
   sliderBlock: {
     marginBottom: 1,
   },
@@ -859,9 +682,6 @@ const styles = StyleSheet.create({
     color: COLORS.greenInk,
     fontVariant: ['tabular-nums'],
   },
-  sliderLabelLocked: {
-    color: '#8B998F',
-  },
   slider: {
     width: '100%',
     height: 25,
@@ -870,6 +690,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginTop: 8,
+  },
+  buttonsRowCounting: {
+    marginTop: 0,
   },
   quietBtn: {
     flex: 1,

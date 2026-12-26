@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { CustomText } from './CustomText';
 import type { Language } from '../types/app';
 import { COLORS } from '../theme/colors';
 import { BackIcon, HelpIcon, LogoutIcon } from './AppBarActionIcons';
@@ -58,15 +59,15 @@ export function TopAppBar({
             onPress={onTitlePress}
             style={styles.titleBtn}
           >
-            <Text style={styles.titleText} numberOfLines={1}>
+            <CustomText style={styles.titleText} numberOfLines={1}>
               {title}
-            </Text>
+            </CustomText>
           </Pressable>
         ) : (
           <View style={styles.titleBtn}>
-            <Text style={styles.titleText} numberOfLines={1}>
+            <CustomText style={styles.titleText} numberOfLines={1}>
               {title}
-            </Text>
+            </CustomText>
           </View>
         )}
       </View>
@@ -88,7 +89,7 @@ export function TopAppBar({
           style={styles.actionBtn}
         >
           <Image source={ICON_LANG} style={styles.langIcon} resizeMode="contain" />
-          <Text style={styles.langBadge}>{language === 'es' ? 'ES' : 'EN'}</Text>
+          <CustomText style={styles.langBadge}>{language === 'es' ? 'ES' : 'EN'}</CustomText>
         </TouchableOpacity>
 
         <TouchableOpacity

@@ -118,15 +118,16 @@ describe('ProcessScreen', () => {
     expect(screen.getByText('No se detectó cámara trasera en este dispositivo.')).toBeTruthy();
   });
 
-  test('locks calibration sliders while counting and still allows finishing the count', () => {
+  test('hides calibration sliders while counting and still allows finishing the count', () => {
     const { onChangeCalibration, onToggleCount } = renderProcess({
       isCameraPlaying: true,
       isCounting: true,
     });
 
-    const sliders = screen.getAllByRole('adjustable');
-    expect(sliders[0].props.accessibilityState.disabled).toBe(true);
-    fireEvent(sliders[0], 'valueChange', 80);
+    expect(screen.queryByText('Ajustar Distancia')).toBeNull();
+    expect(screen.queryByText('Área de Lectura')).toBeNull();
+    expect(screen.queryByText('Tamaño de Planta')).toBeNull();
+    expect(screen.queryAllByRole('adjustable')).toHaveLength(0);
     expect(onChangeCalibration).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText('Finalizar Conteo'));
@@ -156,29 +157,9 @@ describe('ProcessScreen', () => {
     });
   });
 
-  test('opens the debug panel and toggles mask, merged plants and rotation', () => {
-    const { onChangeDebugSettings } = renderProcess({ distEntreSurcosCM: 70 });
-
-    fireEvent.press(screen.getByText('DBG'));
-    expect(screen.getByText(/70cm/)).toBeTruthy();
-    expect(screen.getByText('Mask: OFF')).toBeTruthy();
-
-    fireEvent.press(screen.getByText('Mask: OFF'));
-    expect(onChangeDebugSettings).toHaveBeenLastCalledWith({
-      ...DEFAULT_DEBUG_SETTINGS,
-      showMask: true,
-    });
-
-    fireEvent.press(screen.getByText('Pegadas: OFF'));
-    expect(onChangeDebugSettings).toHaveBeenLastCalledWith({
-      ...DEFAULT_DEBUG_SETTINGS,
-      splitMergedPlants: true,
-    });
-
-    fireEvent.press(screen.getByText('Rot: auto'));
-    expect(onChangeDebugSettings).toHaveBeenLastCalledWith({
-      ...DEFAULT_DEBUG_SETTINGS,
-      rotationOverride: '0deg',
-    });
+  test('does not show the field-testing debug pill', () => {
+    renderProcess({ isCameraPlaying: true });
+    expect(screen.queryByText('DBG')).toBeNull();
+    expect(screen.queryByText(/DBG /)).toBeNull();
   });
 });

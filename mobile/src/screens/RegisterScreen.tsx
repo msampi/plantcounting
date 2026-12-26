@@ -4,9 +4,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
 } from 'react-native';
+import { CustomText } from '../components/CustomText';
 import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
@@ -71,7 +71,7 @@ export function RegisterScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{strings.auth.registerTitle}</Text>
+        <CustomText style={styles.title}>{strings.auth.registerTitle}</CustomText>
 
         <FormField
           label={strings.auth.firstName}
@@ -143,14 +143,14 @@ export function RegisterScreen({
           onChangeText={(text) => update('password', text)}
         />
 
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+        {errorMessage ? <CustomText style={styles.error}>{errorMessage}</CustomText> : null}
 
         <TouchableOpacity style={styles.primaryBtn} onPress={handleRegister}>
-          <Text style={styles.primaryBtnText}>{strings.auth.register}</Text>
+          <CustomText style={styles.primaryBtnText}>{strings.auth.register}</CustomText>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={onGoLogin} style={styles.linkBtn}>
-          <Text style={styles.link}>{strings.auth.hasAccount}</Text>
+          <CustomText style={styles.link}>{strings.auth.hasAccount}</CustomText>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { CustomText } from '../components/CustomText';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 
@@ -15,8 +16,8 @@ export function InfoScreen({ strings }: InfoScreenProps) {
       <View style={styles.logoPlate}>
         <Image source={ICON_GYD} style={styles.logo} resizeMode="cover" />
       </View>
-      <Text style={styles.title}>{strings.appTitle}</Text>
-      <Text style={styles.body}>{strings.info.body}</Text>
+      <CustomText style={styles.title}>{strings.appTitle}</CustomText>
+      <CustomText style={styles.body}>{strings.info.body}</CustomText>
     </View>
   );
 }
