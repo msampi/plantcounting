@@ -304,11 +304,28 @@ export function ProcessScreen({
     ],
   );
 
-  const handleToggleCameraPress = useCallback(async () => {
-    if (!isCameraPlaying && !hasPermission) {
+  const handleRequestCameraPermission = useCallback(async () => {
+    try {
       const granted = await requestPermission();
       if (!granted) {
-        return;
+        await Linking.openSettings();
+      }
+      return granted;
+    } catch {
+      await Linking.openSettings();
+      return false;
+    }
+  }, [requestPermission]);
+
+  const handleToggleCameraPress = useCallback(async () => {
+    if (!isCameraPlaying && !hasPermission) {
+      // Always enter the playing state afterwards so a denial is not silent:
+      // the camera area can show the grant/settings empty state instead of
+      // looking like the start button did nothing.
+      try {
+        await requestPermission();
+      } catch {
+        // System prompt can fail if the user previously denied the permission.
       }
     }
     onToggleCamera();
@@ -343,12 +360,13 @@ export function ProcessScreen({
           </>
         ) : isCameraPlaying && !hasPermission ? (
           <View style={styles.permissionBox}>
-            <Text style={styles.permissionText}>{strings.process.cameraPermissionBody}</Text>
-            <TouchableOpacity style={styles.permissionBtn} onPress={requestPermission}>
+            <Text style={styles.permissionText}>{strings.process.cameraPermissionTitle}</Text>
+            <Text style={styles.permissionBody}>{strings.process.cameraPermissionBody}</Text>
+            <TouchableOpacity style={styles.permissionBtn} onPress={handleRequestCameraPermission}>
               <Text style={styles.permissionBtnText}>{strings.process.grantPermission}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => Linking.openSettings()}>
-              <Text style={styles.settingsLink}>Settings</Text>
+              <Text style={styles.settingsLink}>{strings.process.openSettings}</Text>
             </TouchableOpacity>
           </View>
         ) : isCameraPlaying && !device ? (
@@ -405,7 +423,7 @@ export function ProcessScreen({
               {`N=${overlay.metrics.countTotal} | M=${overlay.metrics.totalM.toFixed(2)}m | Pl/ha=${Math.round(overlay.metrics.cantidadTotalXHect)}`}
             </Text>
             <Text style={styles.debugRowText}>
-              {`min=${overlay.anchoMin}px (${overlay.areaMin}px²) | surco=${overlay.distEntreSurcosPX}px | área=±${overlay.corridorHalfWidth}px`}
+              {`min=${overlay.anchoMin}px (${overlay.areaMin}px²) | surco=${overlay.distEntreSurcosPX}px (${distEntreSurcosCM}cm) | área=±${overlay.corridorHalfWidth}px`}
             </Text>
             {overlay.debugFrameInfo ? (
               <Text style={styles.debugRowText}>{`Frame: ${overlay.debugFrameInfo}`}</Text>
@@ -783,6 +801,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  permissionBody: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 15,
+    lineHeight: 21,
     textAlign: 'center',
   },
   permissionBtn: {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 import type { CountRecord, Language } from '../types/app';
@@ -8,6 +8,7 @@ interface HomeScreenProps {
   strings: AppStrings;
   language: Language;
   counts: CountRecord[];
+  onNewCount: () => void;
 }
 
 function formatCountDate(iso: string, language: Language): string {
@@ -18,11 +19,12 @@ function formatCountDate(iso: string, language: Language): string {
   return date.toLocaleDateString(language === 'es' ? 'es-AR' : 'en-US');
 }
 
-export function HomeScreen({ strings, language, counts }: HomeScreenProps) {
+export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreenProps) {
   return (
     <View style={styles.root}>
       <Text style={styles.heading}>{strings.home.title}</Text>
       <FlatList
+        style={styles.listArea}
         data={counts}
         keyExtractor={(item) => item.id}
         contentContainerStyle={counts.length === 0 ? styles.emptyList : styles.list}
@@ -46,6 +48,16 @@ export function HomeScreen({ strings, language, counts }: HomeScreenProps) {
           </View>
         )}
       />
+      <View style={styles.footer}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={strings.home.newCount}
+          style={styles.primaryBtn}
+          onPress={onNewCount}
+        >
+          <Text style={styles.primaryBtnText}>{strings.home.newCount}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -63,8 +75,11 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginBottom: 12,
   },
+  listArea: {
+    flex: 1,
+  },
   list: {
-    paddingBottom: 24,
+    paddingBottom: 16,
     gap: 10,
   },
   emptyList: {
@@ -118,5 +133,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: COLORS.greenInk,
+  },
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
+  primaryBtn: {
+    height: 48,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: COLORS.greenInk,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

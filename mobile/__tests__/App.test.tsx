@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import App from '../App';
 import { DEMO_ACCOUNT } from '../src/services/auth';
 import { resetLastKnownLocation } from '../src/services/gps';
+import { saveProfile } from '../src/services/storage';
+import { DEFAULT_PROFILE } from '../src/types/app';
 import { getAsyncStorageMemory, getGeoState, readMockFile, todayStamp } from './helpers';
 
 async function renderApp() {
@@ -18,12 +20,7 @@ async function loginDemo() {
   fireEvent.changeText(inputs[0], DEMO_ACCOUNT.email);
   fireEvent.changeText(inputs[1], DEMO_ACCOUNT.password);
   fireEvent.press(screen.getByText('Ingresar'));
-  await waitFor(() => expect(screen.getByText('Nuevo Conteo')).toBeTruthy());
-}
-
-async function openDrawer() {
-  fireEvent.press(screen.getByLabelText('Menu'));
-  await waitFor(() => expect(screen.getByText('Info')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Conteos anteriores')).toBeTruthy());
 }
 
 async function fillPlotAndContinue() {
@@ -33,6 +30,7 @@ async function fillPlotAndContinue() {
   const inputs = screen.UNSAFE_getAllByType(TextInput);
   fireEvent.changeText(inputs[0], 'la esperanza');
   fireEvent.changeText(inputs[1], '12');
+  fireEvent.changeText(inputs[2], '70');
   fireEvent.press(screen.getByText('Cultivo'));
   fireEvent.press(screen.getByText('Maíz'));
   fireEvent.press(screen.getByText('Unidades'));
@@ -82,12 +80,30 @@ describe('App flows', () => {
     fireEvent.changeText(inputs[5], 'secret1');
     fireEvent.press(screen.getByText('Registrarme'));
 
-    await waitFor(() => expect(screen.getByText('Nuevo Conteo')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Conteos anteriores')).toBeTruthy());
+  });
+
+  test('returns from new count plot screen with the top bar back button', async () => {
+    await loginDemo();
+    fireEvent.press(screen.getByText('Nuevo Conteo'));
+    await waitFor(() => expect(screen.getByText('Continuar')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Volver'));
+    await waitFor(() => expect(screen.getByText('Conteos anteriores')).toBeTruthy());
+  });
+
+  test('restores last furrow spacing after login and keeps it on a new count', async () => {
+    await saveProfile({ ...DEFAULT_PROFILE, distEntreSurcosCM: '70' });
+    await loginDemo();
+    fireEvent.press(screen.getByLabelText('Nuevo Conteo'));
+    await waitFor(() => expect(screen.getByText('Continuar')).toBeTruthy());
+
+    const inputs = screen.UNSAFE_getAllByType(TextInput);
+    expect(inputs[2].props.value).toBe('70');
   });
 
   test('starts a new count without account fields and continues to process', async () => {
     await loginDemo();
-    fireEvent.press(screen.getByLabelText('Nuevo Conteo'));
+    fireEvent.press(screen.getByText('Nuevo Conteo'));
     await waitFor(() => expect(screen.getByText('Continuar')).toBeTruthy());
 
     expect(screen.queryByText('Empresa')).toBeNull();
@@ -106,10 +122,9 @@ describe('App flows', () => {
     expect(screen.getByText('Ajustar Distancia')).toBeTruthy();
   });
 
-  test('navigates to info from the drawer and can switch language', async () => {
+  test('opens help from the top bar, switches language, and returns home from the title', async () => {
     await loginDemo();
-    await openDrawer();
-    fireEvent.press(screen.getByText('Info'));
+    fireEvent.press(screen.getByLabelText('Ayuda'));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -118,10 +133,8 @@ describe('App flows', () => {
       ).toBeTruthy(),
     );
 
-    await openDrawer();
-    fireEvent.press(screen.getByText('Idioma'));
-    await openDrawer();
-    fireEvent.press(screen.getByText('Home'));
+    fireEvent.press(screen.getByLabelText('Idioma'));
+    fireEvent.press(screen.getByLabelText('Plant Counting G&D'));
     await waitFor(() => expect(screen.getByText('Previous counts')).toBeTruthy());
   });
 
@@ -168,6 +181,7 @@ describe('App flows', () => {
     expect(txt).toContain('Nombre de la Empresa: GYD');
     expect(txt).toContain('Nombre del Usuario: ANA PEREZ');
     expect(txt).toContain('Nombre del campo: LA ESPERANZA');
+    expect(txt).toContain('Distancia entre surcos: 70 centímetros');
 
     fireEvent.press(screen.getByText('OK'));
     await waitFor(() => expect(screen.getByText('LA ESPERANZA')).toBeTruthy());

@@ -5,9 +5,11 @@ export interface AppStrings {
   drawerEmail: string;
   menu: {
     home: string;
+    help: string;
     info: string;
     language: string;
     logout: string;
+    back: string;
   };
   auth: {
     loginTitle: string;
@@ -53,6 +55,7 @@ export interface AppStrings {
     cameraPermissionTitle: string;
     cameraPermissionBody: string;
     grantPermission: string;
+    openSettings: string;
     noCameraDevice: string;
     gpsLabel: (lat: number, lon: number) => string;
     cameraIdleTitle: string;
@@ -123,9 +126,11 @@ export const STRINGS: Record<Language, AppStrings> = {
     drawerEmail: 'mdelbuono@estudiogyd.com.ar',
     menu: {
       home: 'Inicio',
+      help: 'Ayuda',
       info: 'Info',
       language: 'Idioma',
       logout: 'Cerrar sesión',
+      back: 'Volver',
     },
     auth: {
       loginTitle: 'Iniciar sesión',
@@ -172,6 +177,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       cameraPermissionTitle: 'Permiso de cámara requerido',
       cameraPermissionBody: 'Habilitá el acceso a la cámara para iniciar la calibración y conteo.',
       grantPermission: 'Conceder permiso',
+      openSettings: 'Abrir Ajustes',
       noCameraDevice: 'No se detectó cámara trasera en este dispositivo.',
       gpsLabel: (lat, lon) => `${lat.toFixed(6)}\n${lon.toFixed(6)}`,
       cameraIdleTitle: 'Cámara detenida',
@@ -252,9 +258,11 @@ export const STRINGS: Record<Language, AppStrings> = {
     drawerEmail: 'mdelbuono@estudiogyd.com.ar',
     menu: {
       home: 'Home',
+      help: 'Help',
       info: 'Info',
       language: 'Language',
       logout: 'Log out',
+      back: 'Back',
     },
     auth: {
       loginTitle: 'Sign in',
@@ -300,6 +308,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       cameraPermissionTitle: 'Camera permission required',
       cameraPermissionBody: 'Please grant camera access to start setup and counting.',
       grantPermission: 'Grant permission',
+      openSettings: 'Open Settings',
       noCameraDevice: 'No back camera detected on this device.',
       gpsLabel: (lat, lon) => `${lat.toFixed(6)}\n${lon.toFixed(6)}`,
       cameraIdleTitle: 'Camera stopped',

@@ -11,6 +11,16 @@ import {
 } from '../src/engine/pdiMath';
 
 describe('Reading area corridors & plant size filter (pdiMath)', () => {
+  test('uses the entered furrow spacing in cm for the px-to-meter scale, not the bar positions', () => {
+    const at53 = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
+    const at70 = computeCalibrationGeometry(480, 640, 0.5, 1.0, 70, 0.6);
+
+    expect(at70.distEntreSurcosPX).toBe(at53.distEntreSurcosPX);
+    expect(at70.xBarritas).toBe(at53.xBarritas);
+    expect(at70.escalaPXaM).toBeCloseTo(at53.escalaPXaM * (70 / 53), 8);
+    expect(at70.escalaPXaM).toBeCloseTo(70 / at70.distEntreSurcosPX / 100, 8);
+  });
+
   test('computes symmetric non-overlapping corridors and size thresholds', () => {
     const geom = computeCalibrationGeometry(480, 640, 0.5, 1.0, 53, 0.6);
 
@@ -242,6 +252,14 @@ describe('Final agronomic metrics (pdiMath)', () => {
       densidadAcre: 0,
     });
     expect(computeFinalMetrics(12, 10, 0).cantidadTotalXHect).toBe(0);
+  });
+
+  test('plants/ha changes with the plot furrow spacing in cm', () => {
+    const at53 = computeFinalMetrics(100, 50, 53);
+    const at70 = computeFinalMetrics(100, 50, 70);
+
+    expect(at70.cantidadTotalXHect).toBeCloseTo((10000 * (100 / (50 * 2))) / 0.7, 8);
+    expect(at70.cantidadTotalXHect).not.toBeCloseTo(at53.cantidadTotalXHect, 8);
   });
 
   test('converts count and walked meters into plants/ha, plants/m² and plants/acre', () => {

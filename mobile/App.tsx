@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LegacyDialog } from './src/components/LegacyDialog';
-import { NavigationDrawer, type DrawerAction } from './src/components/NavigationDrawer';
 import { TopAppBar } from './src/components/TopAppBar';
 import { STRINGS } from './src/i18n/strings';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -25,7 +24,12 @@ import {
   shareGeneratedReports,
   type GeneratedReportPaths,
 } from './src/services/reports';
-import { loadSavedCalibration, saveCalibration } from './src/services/storage';
+import {
+  loadSavedCalibration,
+  loadSavedProfile,
+  saveCalibration,
+  saveProfile,
+} from './src/services/storage';
 import { COLORS } from './src/theme/colors';
 import {
   DEFAULT_CALIBRATION,
@@ -53,11 +57,17 @@ type ActiveDialog =
   | { type: 'forgotPassword' }
   | { type: 'error'; message: string };
 
+function parseFurrowSpacingCm(raw: string | undefined): number {
+  const parsed = parseInt(raw ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 53;
+}
+
 function plotProfileForUser(user: AuthUser, previous?: UserProfile): UserProfile {
+  const savedCm = parseFurrowSpacingCm(previous?.distEntreSurcosCM);
   return {
     ...DEFAULT_PROFILE,
     ...profileFromAuth(user),
-    distEntreSurcosCM: previous?.distEntreSurcosCM || DEFAULT_PROFILE.distEntreSurcosCM,
+    distEntreSurcosCM: String(savedCm),
   };
 }
 
@@ -68,8 +78,6 @@ export default function App() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authError, setAuthError] = useState('');
   const [currentScreen, setCurrentScreen] = useState<ScreenName>('Home');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [calibration, setCalibration] = useState<CalibrationValues>(DEFAULT_CALIBRATION);
   const [debugSettings, setDebugSettings] = useState<DebugSettings>(DEFAULT_DEBUG_SETTINGS);
@@ -86,17 +94,18 @@ export default function App() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [session, savedCal, history] = await Promise.all([
+      const [session, savedCal, history, savedProfile] = await Promise.all([
         loadSession(),
         loadSavedCalibration(),
         loadCountHistory(),
+        loadSavedProfile(),
       ]);
       if (!mounted) return;
       setCalibration(savedCal);
       setCounts(history);
       if (session) {
         setAuthUser(session);
-        setProfile(plotProfileForUser(session));
+        setProfile(plotProfileForUser(session, savedProfile));
         setCurrentScreen('Home');
       }
       setBooting(false);
@@ -109,6 +118,11 @@ export default function App() {
   const handleChangeCalibration = useCallback((next: CalibrationValues) => {
     setCalibration(next);
     saveCalibration(next);
+  }, []);
+
+  const handleChangeProfile = useCallback((next: UserProfile) => {
+    setProfile(next);
+    saveProfile(next);
   }, []);
 
   const stopCameraSession = useCallback(() => {
@@ -129,7 +143,8 @@ export default function App() {
     }
     setAuthError('');
     setAuthUser(user);
-    setProfile(plotProfileForUser(user));
+    const saved = await loadSavedProfile();
+    setProfile(plotProfileForUser(user, saved));
     setCurrentScreen('Home');
   }, [language]);
 
@@ -141,7 +156,8 @@ export default function App() {
     }
     setAuthError('');
     setAuthUser(result.user);
-    setProfile(plotProfileForUser(result.user));
+    const saved = await loadSavedProfile();
+    setProfile(plotProfileForUser(result.user, saved));
     setCurrentScreen('Home');
   }, [language]);
 
@@ -152,26 +168,8 @@ export default function App() {
     setAuthScreen('Login');
     setAuthError('');
     setProfile(DEFAULT_PROFILE);
-    setDrawerOpen(false);
     setDialog({ type: 'none' });
   }, [stopCameraSession]);
-
-  const handleDrawerSelect = useCallback(
-    (action: DrawerAction) => {
-      setDrawerOpen(false);
-      if (action === 'Idioma') {
-        setLanguage((prev) => (prev === 'es' ? 'en' : 'es'));
-        return;
-      }
-      if (action === 'Salir') {
-        handleLogout();
-        return;
-      }
-      stopCameraSession();
-      setCurrentScreen(action);
-    },
-    [handleLogout, stopCameraSession],
-  );
 
   const handleNewCount = useCallback(() => {
     if (!authUser) return;
@@ -261,9 +259,7 @@ export default function App() {
     runReportGeneration();
   }, [runReportGeneration, stopCameraSession]);
 
-  const parsedFurrowCm = parseInt(profile.distEntreSurcosCM, 10);
-  const distEntreSurcosCM =
-    Number.isFinite(parsedFurrowCm) && parsedFurrowCm > 0 ? parsedFurrowCm : 53;
+  const distEntreSurcosCM = parseFurrowSpacingCm(profile.distEntreSurcosCM);
 
   const densityValue =
     profile.unidades === 'acres'
@@ -289,19 +285,30 @@ export default function App() {
         ? strings.dialogs.unitPerM2(lastMetrics.densidadM2)
         : strings.dialogs.unitPerHa(lastMetrics.cantidadTotalXHect);
 
-  const showNewCountAction = !!authUser && currentScreen === 'Home';
-
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <StatusBar backgroundColor={COLORS.primaryDark} barStyle="light-content" />
 
-        <TopAppBar
-          title={strings.appTitle}
-          onMenuPress={authUser ? () => setDrawerOpen(true) : undefined}
-          rightLabel={showNewCountAction ? strings.home.newCount : undefined}
-          onRightPress={showNewCountAction ? handleNewCount : undefined}
-        />
+        {authUser ? (
+          <TopAppBar
+            title={strings.appTitle}
+            language={language}
+            helpActive={currentScreen === 'Info'}
+            helpLabel={strings.menu.help}
+            languageLabel={strings.menu.language}
+            logoutLabel={strings.menu.logout}
+            backLabel={strings.menu.back}
+            onBackPress={currentScreen === 'NuevoConteo' ? goHome : undefined}
+            onTitlePress={currentScreen !== 'NuevoConteo' ? goHome : undefined}
+            onHelpPress={() => {
+              stopCameraSession();
+              setCurrentScreen('Info');
+            }}
+            onLanguagePress={() => setLanguage((prev) => (prev === 'es' ? 'en' : 'es'))}
+            onLogoutPress={handleLogout}
+          />
+        ) : null}
 
         <View
           style={[
@@ -335,14 +342,19 @@ export default function App() {
           ) : (
             <>
               {currentScreen === 'Home' && (
-                <HomeScreen strings={strings} language={language} counts={counts} />
+                <HomeScreen
+                  strings={strings}
+                  language={language}
+                  counts={counts}
+                  onNewCount={handleNewCount}
+                />
               )}
 
               {currentScreen === 'NuevoConteo' && (
                 <UserScreen
                   strings={strings}
                   profile={profile}
-                  onChangeProfile={setProfile}
+                  onChangeProfile={handleChangeProfile}
                   onContinue={handleContinueToProcess}
                 />
               )}
@@ -368,18 +380,6 @@ export default function App() {
             </>
           )}
         </View>
-
-        {authUser ? (
-          <NavigationDrawer
-            visible={drawerOpen}
-            currentScreen={currentScreen}
-            language={language}
-            strings={strings}
-            userEmail={authUser.email}
-            onSelect={handleDrawerSelect}
-            onClose={() => setDrawerOpen(false)}
-          />
-        ) : null}
 
         <LegacyDialog
           visible={dialog.type === 'gpsLoading'}

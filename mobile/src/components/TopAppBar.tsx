@@ -1,50 +1,105 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { Language } from '../types/app';
 import { COLORS } from '../theme/colors';
+import { BackIcon, HelpIcon, LogoutIcon } from './AppBarActionIcons';
+
+const ICON_LANG = require('../assets/En2Sp02.png');
 
 interface TopAppBarProps {
   title: string;
-  onMenuPress?: () => void;
-  rightLabel?: string;
-  onRightPress?: () => void;
+  language: Language;
+  helpActive?: boolean;
+  helpLabel: string;
+  languageLabel: string;
+  logoutLabel: string;
+  backLabel: string;
+  onBackPress?: () => void;
+  onTitlePress?: () => void;
+  onHelpPress: () => void;
+  onLanguagePress: () => void;
+  onLogoutPress: () => void;
 }
 
-export function TopAppBar({ title, onMenuPress, rightLabel, onRightPress }: TopAppBarProps) {
+export function TopAppBar({
+  title,
+  language,
+  helpActive,
+  helpLabel,
+  languageLabel,
+  logoutLabel,
+  backLabel,
+  onBackPress,
+  onTitlePress,
+  onHelpPress,
+  onLanguagePress,
+  onLogoutPress,
+}: TopAppBarProps) {
+  const iconColor = COLORS.onPrimary;
+
   return (
     <View style={styles.bar}>
-      {onMenuPress ? (
+      <View style={styles.lead}>
+        {onBackPress ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={backLabel}
+            onPress={onBackPress}
+            style={styles.backBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }}
+          >
+            <BackIcon color={iconColor} />
+          </TouchableOpacity>
+        ) : null}
+        {onTitlePress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            onPress={onTitlePress}
+            style={styles.titleBtn}
+          >
+            <Text style={styles.titleText} numberOfLines={1}>
+              {title}
+            </Text>
+          </Pressable>
+        ) : (
+          <View style={styles.titleBtn}>
+            <Text style={styles.titleText} numberOfLines={1}>
+              {title}
+            </Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.actions}>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Menu"
-          onPress={onMenuPress}
-          style={styles.menuBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityLabel={helpLabel}
+          accessibilityState={{ selected: !!helpActive }}
+          onPress={onHelpPress}
+          style={[styles.actionBtn, helpActive && styles.actionBtnOn]}
         >
-          <View style={styles.hamburgerLine} />
-          <View style={styles.hamburgerLine} />
-          <View style={styles.hamburgerLine} />
+          <HelpIcon color={iconColor} />
         </TouchableOpacity>
-      ) : (
-        <View style={styles.menuBtn} />
-      )}
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
-      {rightLabel && onRightPress ? (
+
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={rightLabel}
-          onPress={onRightPress}
-          style={styles.rightBtn}
+          accessibilityLabel={languageLabel}
+          onPress={onLanguagePress}
+          style={styles.actionBtn}
         >
-          <Text style={styles.rightPlus}>+</Text>
-          <Text style={styles.rightLabel} numberOfLines={1}>
-            {rightLabel}
-          </Text>
+          <Image source={ICON_LANG} style={styles.langIcon} resizeMode="contain" />
+          <Text style={styles.langBadge}>{language === 'es' ? 'ES' : 'EN'}</Text>
         </TouchableOpacity>
-      ) : (
-        <View style={styles.rightPlaceholder} />
-      )}
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={logoutLabel}
+          onPress={onLogoutPress}
+          style={styles.actionBtn}
+        >
+          <LogoutIcon color={iconColor} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -55,52 +110,62 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryDark,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     zIndex: 10,
   },
-  menuBtn: {
-    width: 40,
+  lead: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 4,
+    minWidth: 0,
+  },
+  backBtn: {
+    width: 36,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 4,
+    marginRight: 2,
     borderRadius: 12,
-    gap: 4,
   },
-  hamburgerLine: {
-    width: 18,
-    height: 1.8,
-    backgroundColor: COLORS.onPrimary,
-    borderRadius: 1,
-  },
-  title: {
+  titleBtn: {
     flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    minWidth: 0,
+  },
+  titleText: {
     color: COLORS.onPrimary,
     fontSize: 17,
     fontWeight: '600',
     letterSpacing: -0.2,
   },
-  rightBtn: {
+  actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    gap: 2,
+  },
+  actionBtn: {
+    minWidth: 40,
+    height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    flexDirection: 'row',
+    gap: 2,
   },
-  rightPlus: {
+  actionBtnOn: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  langIcon: {
+    width: 22,
+    height: 22,
+  },
+  langBadge: {
     color: COLORS.onPrimary,
-    fontSize: 20,
-    fontWeight: '600',
-    lineHeight: 22,
-  },
-  rightLabel: {
-    color: COLORS.onPrimary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  rightPlaceholder: {
-    width: 40,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });

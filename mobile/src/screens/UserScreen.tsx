@@ -156,11 +156,13 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
             }
           }}
         />
+      </ScrollView>
 
+      <View style={styles.footer}>
         <TouchableOpacity style={styles.continueBtn} onPress={handleContinuePress}>
           <Text style={styles.continueBtnText}>{strings.user.continue}</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
 
       <DropdownModal
         visible={cropModalOpen}
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 28,
+    paddingBottom: 16,
   },
   group: {
     marginTop: 16,
@@ -242,13 +244,17 @@ const styles = StyleSheet.create({
     color: '#8B998F',
     fontWeight: '500',
   },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
   continueBtn: {
     height: 48,
     backgroundColor: COLORS.primary,
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
   },
   continueBtnText: {
     color: COLORS.greenInk,
