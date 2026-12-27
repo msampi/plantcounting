@@ -238,6 +238,8 @@ export function processRgbFrameWithOpenCV(
 }
 
 export function getUprightRotation(
+  frameWidth: number,
+  frameHeight: number,
   frameOrientation: string,
   override: 'auto' | '0deg' | '90deg' | '180deg' | '270deg',
   isIOS: boolean,
@@ -259,19 +261,13 @@ export function getUprightRotation(
         return '0deg';
     }
   }
-  // Android back-camera buffers are landscape (sensor 90°) even when the activity is
-  // portrait. VisionCamera often reports 'portrait' for the UI orientation, so treating
-  // that as 0deg leaves plants sideways. Field testing: 90deg CW is the upright buffer.
-  switch (frameOrientation) {
-    case 'landscape-right':
-      return '270deg';
-    case 'portrait-upside-down':
-      return '180deg';
-    case 'landscape-left':
-    case 'portrait':
-    default:
-      return '90deg';
+  // Android: ignore VisionCamera's orientation string (it often reports 'portrait' or
+  // 'landscape-right' while the buffer is still sensor-landscape). The app is locked
+  // to portrait and field testing showed 90deg CW matches the preview overlay.
+  if (frameWidth > frameHeight) {
+    return '90deg';
   }
+  return '0deg';
 }
 
 export { PDI_LEGACY_CONSTANTS };

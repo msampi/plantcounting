@@ -212,7 +212,13 @@ export function ProcessScreen({
       const fps = prev > 0 && now > prev ? Math.round(1000 / (now - prev)) : 0;
       lastFrameTsSV.value = now;
 
-      const rotation = getUprightRotation(frame.orientation, rotOverrideSV.value, IS_IOS);
+      const rotation = getUprightRotation(
+        frame.width,
+        frame.height,
+        frame.orientation,
+        rotOverrideSV.value,
+        IS_IOS,
+      );
       const swapsAxes = rotation === '90deg' || rotation === '270deg';
 
       // vision-camera-resize-plugin scales BEFORE rotating, so pass 640x480 when rotating 90/270
@@ -336,6 +342,7 @@ export function ProcessScreen({
               device={device}
               format={format}
               isActive={isCameraPlaying}
+              pixelFormat="yuv"
               frameProcessor={frameProcessor}
               resizeMode="cover"
             />
