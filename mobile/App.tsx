@@ -55,6 +55,7 @@ import {
   type UserProfile,
 } from './src/types/app';
 import { parseFurrowSpacing } from './src/utils/furrowSpacing';
+import { findDoubleSuspects, type DoubleStats } from './src/utils/doubles';
 import { computeSpacingStats, type CountSpacing } from './src/utils/spacing';
 
 type ActiveDialog =
@@ -96,6 +97,7 @@ export default function App() {
   const [isCounting, setIsCounting] = useState(false);
   const [lastMetrics, setLastMetrics] = useState<CountMetrics>(EMPTY_METRICS);
   const [lastSpacing, setLastSpacing] = useState<CountSpacing | null>(null);
+  const [lastDoubles, setLastDoubles] = useState<DoubleStats | null>(null);
   const [gps, setGps] = useState<GpsCoords>({ lat: 0, lon: 0, available: false });
   const [fieldDataPath, setFieldDataPath] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ActiveDialog>({ type: 'none' });
@@ -267,11 +269,13 @@ export default function App() {
         }
         setLastMetrics({ ...EMPTY_METRICS });
         setLastSpacing(null);
+        setLastDoubles(null);
         setFieldDataPath(null);
         setIsCounting(true);
       } else {
         setLastMetrics(latestFromOverlay);
         setLastSpacing(computeSpacingStats(plantLog.plants, plantLog.cmPerPx));
+        setLastDoubles(findDoubleSuspects(plantLog.plants, plantLog.cmPerPx));
         setIsCounting(false);
         setIsCameraPlaying(false);
         let dataPath: string | null = null;
@@ -339,6 +343,11 @@ export default function App() {
           })} %`;
     return strings.dialogs.experimentalSpacing(average, cv);
   })();
+
+  const doublesNote =
+    lastDoubles && lastDoubles.medianCm2 !== null
+      ? strings.dialogs.experimentalDoubles(lastDoubles.suspects.length)
+      : strings.dialogs.experimentalDoublesMissing;
 
   return (
     <SafeAreaProvider>
@@ -456,7 +465,7 @@ export default function App() {
           title={strings.dialogs.makeReportTitle}
           message={
             dialog.type === 'confirmReport'
-              ? `${strings.dialogs.countedLead(unitSummaryText)}\n\n${spacingNote}`
+              ? `${strings.dialogs.countedLead(unitSummaryText)}\n\n${spacingNote}\n${doublesNote}`
               : ''
           }
           stats={

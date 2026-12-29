@@ -15,6 +15,7 @@ import type {
   PlantRecord,
   UserProfile,
 } from '../types/app';
+import { findDoubleSuspects, plantKey } from '../utils/doubles';
 import { computeSpacingStats, type SpacingStats } from '../utils/spacing';
 import { ensureDir, getTodayStamp } from './reports';
 
@@ -39,6 +40,7 @@ const COLUMNS = [
   'area_verde_cm2',
   'plantas_contadas',
   'centro_x_px',
+  'sospecha_doble',
 ];
 
 function num(value: number, decimals: number): string {
@@ -60,7 +62,11 @@ function spacingLines(prefix: string, stats: SpacingStats): string[] {
   ];
 }
 
-function furrowRows(log: PlantLog, furrow: PlantRecord['furrow']): string[] {
+function furrowRows(
+  log: PlantLog,
+  furrow: PlantRecord['furrow'],
+  suspects: Set<string>,
+): string[] {
   const label = furrow === 'left' ? 'izquierdo' : 'derecho';
   const cm = log.cmPerPx;
   const sorted = log.plants.filter((p) => p.furrow === furrow).sort((a, b) => a.posPx - b.posPx);
@@ -76,6 +82,7 @@ function furrowRows(log: PlantLog, furrow: PlantRecord['furrow']): string[] {
       num(p.greenPx * cm * cm, 1),
       String(p.plants),
       num(p.x + p.w / 2, 1),
+      suspects.has(plantKey(p)) ? '1' : '0',
     ].join(';');
   });
 }
@@ -88,6 +95,8 @@ export function buildFieldDataCsv(
   calibration: CalibrationValues,
 ): string {
   const spacing = computeSpacingStats(log.plants, log.cmPerPx);
+  const doubles = findDoubleSuspects(log.plants, log.cmPerPx);
+  const suspectKeys = new Set(doubles.suspects.map((plant) => plantKey(plant)));
   const lines = [
     `campo;${text(profile.campo)}`,
     `lote;${text(profile.lote)}`,
@@ -103,6 +112,9 @@ export function buildFieldDataCsv(
     ...spacingLines('promedio', spacing.all),
     ...spacingLines('izquierdo', spacing.left),
     ...spacingLines('derecho', spacing.right),
+    `area_verde_mediana_cm2;${optionalNum(doubles.medianCm2, 1)}`,
+    `area_verde_desvio_cm2;${optionalNum(doubles.sdCm2, 1)}`,
+    `sospechas_doble;${doubles.suspects.length}`,
     `ajuste_distancia;${calibration.distanceSlider}`,
     `ajuste_area_lectura;${calibration.readingAreaSlider}`,
     `ajuste_tamano_planta;${num(calibration.sizeSlider, 2)}`,
@@ -114,8 +126,8 @@ export function buildFieldDataCsv(
     `separacion_abajo_px;${num(log.separationBottomPx, 1)}`,
     '',
     COLUMNS.join(';'),
-    ...furrowRows(log, 'left'),
-    ...furrowRows(log, 'right'),
+    ...furrowRows(log, 'left', suspectKeys),
+    ...furrowRows(log, 'right', suspectKeys),
   ];
   return `${lines.join('\n')}\n`;
 }

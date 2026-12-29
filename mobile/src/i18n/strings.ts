@@ -108,6 +108,8 @@ export interface AppStrings {
     countedLead: (unitText: string) => string;
     experimentalSpacing: (averageCm: string, cvPercent: string) => string;
     experimentalSpacingMissing: string;
+    experimentalDoubles: (count: number) => string;
+    experimentalDoublesMissing: string;
     statPerHa: string;
     statPerM2: string;
     statPerAcre: string;
@@ -250,6 +252,10 @@ export const STRINGS: Record<Language, AppStrings> = {
         `Experimental, todavía sin validar en el campo:\nEspaciamiento promedio: ${averageCm} cm\nCV: ${cvPercent}`,
       experimentalSpacingMissing:
         'Experimental: no hay plantas suficientes para calcular el espaciamiento.',
+      experimentalDoubles: (count) =>
+        `Experimental: ${count} ${count === 1 ? 'posible doble' : 'posibles dobles'} por tamaño.`,
+      experimentalDoublesMissing:
+        'Experimental: no hay plantas suficientes para buscar dobles por tamaño.',
       statPerHa: 'plantas / ha',
       statPerM2: 'plantas / m²',
       statPerAcre: 'plantas / acre',
@@ -389,6 +395,10 @@ export const STRINGS: Record<Language, AppStrings> = {
         `Experimental, not yet checked in the field:\nAverage spacing: ${averageCm} cm\nCV: ${cvPercent}`,
       experimentalSpacingMissing:
         'Experimental: not enough plants to calculate spacing.',
+      experimentalDoubles: (count) =>
+        `Experimental: ${count} possible ${count === 1 ? 'double' : 'doubles'} by size.`,
+      experimentalDoublesMissing:
+        'Experimental: not enough plants to look for doubles by size.',
       statPerHa: 'plants / ha',
       statPerM2: 'plants / m²',
       statPerAcre: 'plants / acre',

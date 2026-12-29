@@ -74,12 +74,13 @@ describe('field validation data', () => {
     expect(csv).toContain('espaciamiento_izquierdo_cm;18,2\n');
     expect(csv).toContain('cv_izquierdo_pct;\n');
     expect(csv).toContain('espaciamiento_derecho_cm;\n');
+    expect(csv).toContain('sospechas_doble;0\n');
     expect(csv).toContain('escala_origen;surcos\n');
     expect(csv).toContain('separacion_abajo_px;110,0\n');
     expect(csv.trimEnd().split('\n').slice(-3)).toEqual([
-      '1;izquierdo;0,0;;20,0;25,0;250,0;200,0;1;120,0',
-      '2;izquierdo;18,2;18,2;20,0;25,0;250,0;200,0;1;120,0',
-      '1;derecho;5,0;;20,0;25,0;250,0;200,0;1;120,0',
+      '1;izquierdo;0,0;;20,0;25,0;250,0;200,0;1;120,0;0',
+      '2;izquierdo;18,2;18,2;20,0;25,0;250,0;200,0;1;120,0;0',
+      '1;derecho;5,0;;20,0;25,0;250,0;200,0;1;120,0;0',
     ]);
   });
 });
