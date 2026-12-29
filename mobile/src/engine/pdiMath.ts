@@ -8,10 +8,13 @@
  *   used identically in both Calibrate and Count modes with no asymmetric upper cap.
  * - Persistent 1-to-1 track matching with per-furrow gating, missed-frame tolerance, and a
  *   one-shot `counted` flag to eliminate jitter and split-blob double counts.
- * - Walked distance from visual odometry: median downward pixel travel of matched plants,
- *   converted with the calibration px→m scale. Independent of plant spacing.
+ * - Walked distance from visual odometry: typical downward pixel travel of matched plants,
+ *   converted with the calibration px→m scale. Independent of plant spacing. Works with a
+ *   single visible plant, and bridges stretches without plants using the last walking speed.
+ * - Self-calibrated scale: travel is kept in pixels and converted with the spacing actually seen
+ *   between both furrows, so the hand-placed bars only set the scale until that is known.
  */
-import type { BoundingBox, CountMetrics } from '../types/app';
+import type { BoundingBox, CountMetrics, PlantRecord } from '../types/app';
 
 export type RawBox = [number, number, number, number]; // [x, y, w, h]
 
@@ -26,6 +29,8 @@ export interface TrackedPlant {
   furrow: 'left' | 'right';
   counted: boolean;
   missedFrames: number;
+  /** Odometer reading (`odoPx`) when this plant was last seen */
+  seenAtPx: number;
 }
 
 export interface TrackerState {
@@ -38,6 +43,24 @@ export interface TrackerState {
   cantidadTotalXHect: number;
   densidadM2: number;
   densidadAcre: number;
+  superficieM2: number;
+  /** Signed camera position along the furrow (px) */
+  odoPx: number;
+  /** Farthest `odoPx` already converted into `totalM`; swaying back never adds meters */
+  maxOdoPx: number;
+  /** Smoothed walking speed (px/frame) */
+  speedPx: number;
+  /** Consecutive frames in which travel could not be measured */
+  blindFrames: number;
+  /** Part of `maxOdoPx` that was estimated from `speedPx` */
+  estimatedPx: number;
+  /** Histograms of the furrow separation seen per frame: whole image, upper and lower half */
+  sepAll: number[];
+  sepTop: number[];
+  sepBottom: number[];
+  /** Meters per pixel in use: measured from the furrows, or from the bars until available */
+  scaleMPerPx: number;
+  plants: PlantRecord[];
 }
 
 export interface GeometryParams {
@@ -71,8 +94,20 @@ export const PDI_LEGACY_CONSTANTS = {
   ANCHO_MIN_INI: 40,
   CANT_SURCOS_VISIBLES: 2,
   NMS_OVERLAP_THRESH: 0.9,
-  MIN_ODOMETRY_TRACKS: 2,
   ODOMETRY_MIN_DY: 1.5,
+  /** A plant jumping back more than this in one step (px) is a mismatch, not camera motion */
+  ODOMETRY_MAX_BACK: 30,
+  /** Plants whose travel is within this distance (px) of the median are averaged */
+  ODOMETRY_INLIER_PX: 3,
+  ODOMETRY_SPEED_SMOOTHING: 0.2,
+  /** Longest stretch without plants that may be estimated, in frame heights */
+  ODOMETRY_MAX_BLIND_SCREENS: 2,
+  /** Histogram bins per pixel of furrow separation */
+  SEPARATION_BINS_PER_PX: 2,
+  /** Frames showing both furrows needed before trusting the measured separation */
+  SEPARATION_MIN_FRAMES: 15,
+  /** Boxes this close to the frame border (px) are treated as cut off by it */
+  EDGE_MARGIN: 2,
 } as const;
 
 export function createTrackerState(): TrackerState {
@@ -87,6 +122,17 @@ export function createTrackerState(): TrackerState {
     cantidadTotalXHect: 0,
     densidadM2: 0,
     densidadAcre: 0,
+    superficieM2: 0,
+    odoPx: 0,
+    maxOdoPx: 0,
+    speedPx: 0,
+    blindFrames: 0,
+    estimatedPx: 0,
+    sepAll: [],
+    sepTop: [],
+    sepBottom: [],
+    scaleMPerPx: 0,
+    plants: [],
   };
 }
 
@@ -101,6 +147,17 @@ export function resetTrackerState(state: TrackerState): void {
   state.cantidadTotalXHect = 0;
   state.densidadM2 = 0;
   state.densidadAcre = 0;
+  state.superficieM2 = 0;
+  state.odoPx = 0;
+  state.maxOdoPx = 0;
+  state.speedPx = 0;
+  state.blindFrames = 0;
+  state.estimatedPx = 0;
+  state.sepAll = [];
+  state.sepTop = [];
+  state.sepBottom = [];
+  state.scaleMPerPx = 0;
+  state.plants = [];
 }
 
 /**
@@ -283,6 +340,7 @@ export function computeFinalMetrics(
       cantidadTotalXHect: 0,
       densidadM2: 0,
       densidadAcre: 0,
+      superficieM2: 0,
     };
   }
   const cantidadTotalXHect =
@@ -293,6 +351,7 @@ export function computeFinalMetrics(
     cantidadTotalXHect,
     densidadM2: cantidadTotalXHect / 10000,
     densidadAcre: cantidadTotalXHect / 2.47105,
+    superficieM2: totalM * surcos * (distEntreSurcosCM / 100),
   };
 }
 
@@ -312,22 +371,152 @@ function medianOf(values: number[]): number {
 }
 
 /**
- * Adds walked meters from camera motion: median downward displacement of matched
- * plants this frame, converted with the furrow calibration scale.
+ * Camera travel implied by one matched plant since the last odometer update.
+ * - A plant cut off by the frame border has a biased center, so its visible edge is used.
+ * - Travel already added while the plant was missing is discounted, never added twice.
  */
-function accumulateTravelMeters(
+function trackTravelPx(
+  tr: TrackedPlant,
+  det: { y: number; h: number; cy: number },
+  odoPx: number,
+  frameHeight: number,
+): number {
+  'worklet';
+  const margin = PDI_LEGACY_CONSTANTS.EDGE_MARGIN;
+  const cutTop = tr.y <= margin || det.y <= margin;
+  const cutBottom =
+    tr.y + tr.h >= frameHeight - margin || det.y + det.h >= frameHeight - margin;
+  let dy = det.cy - tr.cy;
+  if (cutTop && !cutBottom) {
+    dy = det.y + det.h - (tr.y + tr.h);
+  } else if (cutBottom && !cutTop) {
+    dy = det.y - tr.y;
+  }
+  return dy - (odoPx - tr.seenAtPx);
+}
+
+/**
+ * Average of the values that agree with the median. Boxes sit on whole pixels, so the plain
+ * median rounds every frame the same way and drifts; averaging cancels that rounding.
+ */
+function robustMean(values: number[]): number {
+  'worklet';
+  const mid = medianOf(values);
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < values.length; i++) {
+    if (Math.abs(values[i] - mid) <= PDI_LEGACY_CONSTANTS.ODOMETRY_INLIER_PX) {
+      sum += values[i];
+      n += 1;
+    }
+  }
+  return n > 0 ? sum / n : mid;
+}
+
+/**
+ * Advances the odometer with the typical travel of matched plants (one is enough).
+ * When nothing can be matched, the stretch is estimated from the last walking speed, but only
+ * once plants show up again, so pointing the phone away at the end never adds meters.
+ */
+function updateOdometer(
   state: TrackerState,
-  matchedDy: number[],
+  travels: number[],
+  hasDetections: boolean,
   geom: GeometryParams,
 ): void {
   'worklet';
-  if (matchedDy.length < PDI_LEGACY_CONSTANTS.MIN_ODOMETRY_TRACKS) {
+  const valid: number[] = [];
+  for (let i = 0; i < travels.length; i++) {
+    if (travels[i] >= -PDI_LEGACY_CONSTANTS.ODOMETRY_MAX_BACK) {
+      valid.push(travels[i]);
+    }
+  }
+
+  if (valid.length > 0) {
+    const travelPx = robustMean(valid);
+    const perFrame = Math.max(0, travelPx / (state.blindFrames + 1));
+    const k = PDI_LEGACY_CONSTANTS.ODOMETRY_SPEED_SMOOTHING;
+    state.speedPx = state.speedPx === 0 ? perFrame : state.speedPx * (1 - k) + perFrame * k;
+    state.odoPx += travelPx;
+    state.blindFrames = 0;
+  } else {
+    state.blindFrames += 1;
+    if (hasDetections) {
+      const estimatedPx = Math.min(
+        state.speedPx * state.blindFrames,
+        geom.height * PDI_LEGACY_CONSTANTS.ODOMETRY_MAX_BLIND_SCREENS,
+      );
+      state.odoPx += estimatedPx;
+      state.estimatedPx += estimatedPx;
+      state.blindFrames = 0;
+    }
+  }
+
+  // Slow walking builds up until it clears the jitter threshold instead of being discarded
+  const advancePx = state.odoPx - state.maxOdoPx;
+  if (advancePx > PDI_LEGACY_CONSTANTS.ODOMETRY_MIN_DY) {
+    state.maxOdoPx = state.odoPx;
+  }
+}
+
+/** Adds this frame's distance between furrow centers, using plants with `cy` in [minY, maxY). */
+function addSeparationSample(
+  hist: number[],
+  dets: Array<{ cx: number; cy: number; furrow: 'left' | 'right' }>,
+  minY: number,
+  maxY: number,
+): void {
+  'worklet';
+  let leftSum = 0;
+  let leftN = 0;
+  let rightSum = 0;
+  let rightN = 0;
+  for (let i = 0; i < dets.length; i++) {
+    const det = dets[i];
+    if (det.cy < minY || det.cy >= maxY) {
+      continue;
+    }
+    if (det.furrow === 'left') {
+      leftSum += det.cx;
+      leftN += 1;
+    } else {
+      rightSum += det.cx;
+      rightN += 1;
+    }
+  }
+  if (leftN === 0 || rightN === 0) {
     return;
   }
-  const travelPx = medianOf(matchedDy);
-  if (travelPx > PDI_LEGACY_CONSTANTS.ODOMETRY_MIN_DY) {
-    state.totalM += travelPx * geom.escalaPXaM;
+  const bin = Math.round(
+    (rightSum / rightN - leftSum / leftN) * PDI_LEGACY_CONSTANTS.SEPARATION_BINS_PER_PX,
+  );
+  while (hist.length <= bin) {
+    hist.push(0);
   }
+  hist[bin] += 1;
+}
+
+/**
+ * Median furrow separation in px, or 0 while there are too few frames. The median keeps
+ * weeds and off-center plants on some frames from shifting the scale.
+ */
+export function medianSeparationPx(hist: number[]): number {
+  'worklet';
+  let total = 0;
+  for (let i = 0; i < hist.length; i++) {
+    total += hist[i];
+  }
+  if (total < PDI_LEGACY_CONSTANTS.SEPARATION_MIN_FRAMES) {
+    return 0;
+  }
+  let seen = 0;
+  for (let i = 0; i < hist.length; i++) {
+    seen += hist[i];
+    if (seen * 2 >= total) {
+      return i / PDI_LEGACY_CONSTANTS.SEPARATION_BINS_PER_PX;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -382,6 +571,7 @@ export function stepTripwireTracker(
           furrow,
           counted: alreadyBelow,
           missedFrames: 0,
+          seenAtPx: state.odoPx,
         });
 
         rendered.push({
@@ -454,7 +644,8 @@ export function stepTripwireTracker(
     }
 
     const nextTracks: TrackedPlant[] = [];
-    const matchedDy: number[] = [];
+    const travels: number[] = [];
+    const crossings: Array<{ dIdx: number; plants: number }> = [];
 
     for (let c = 0; c < candidates.length; c++) {
       const pair = candidates[c];
@@ -467,7 +658,7 @@ export function stepTripwireTracker(
       const tr = state.tracks[pair.tIdx];
       const det = detMeta[pair.dIdx];
       const prevCy = tr.cy;
-      matchedDy.push(det.cy - prevCy);
+      travels.push(trackTravelPx(tr, det, state.odoPx, geom.height));
 
       let counted = tr.counted;
       if (!counted && prevCy < geom.yLine && det.cy >= geom.yLine) {
@@ -479,6 +670,7 @@ export function stepTripwireTracker(
             ? Math.max(1, Math.trunc(det.h / (2 * geom.anchoROImean)) + 1)
             : 1;
         state.countTotal += cantPlantas;
+        crossings.push({ dIdx: pair.dIdx, plants: cantPlantas });
       }
 
       nextTracks.push({
@@ -492,6 +684,7 @@ export function stepTripwireTracker(
         furrow: det.furrow,
         counted,
         missedFrames: 0,
+        seenAtPx: tr.seenAtPx,
       });
 
       rendered.push({
@@ -520,6 +713,7 @@ export function stepTripwireTracker(
             furrow: tr.furrow,
             counted: tr.counted,
             missedFrames: nextMissed,
+            seenAtPx: tr.seenAtPx,
           });
         }
       }
@@ -543,6 +737,7 @@ export function stepTripwireTracker(
           furrow: det.furrow,
           counted: alreadyBelow,
           missedFrames: 0,
+          seenAtPx: state.odoPx,
         });
         rendered.push({
           x: det.x,
@@ -554,16 +749,47 @@ export function stepTripwireTracker(
       }
     }
 
-    accumulateTravelMeters(state, matchedDy, geom);
+    updateOdometer(state, travels, detMeta.length > 0, geom);
+    for (let t = 0; t < nextTracks.length; t++) {
+      if (nextTracks[t].missedFrames === 0) {
+        nextTracks[t].seenAtPx = state.odoPx;
+      }
+    }
+
+    addSeparationSample(state.sepAll, detMeta, 0, geom.height);
+    addSeparationSample(state.sepTop, detMeta, 0, geom.yCentro);
+    addSeparationSample(state.sepBottom, detMeta, geom.yCentro, geom.height);
+
+    // Recorded after the odometer update so the position belongs to this same frame
+    for (let c = 0; c < crossings.length; c++) {
+      const det = detMeta[crossings[c].dIdx];
+      state.plants.push({
+        furrow: det.furrow,
+        posPx: state.odoPx + geom.yLine - det.cy,
+        x: det.x,
+        y: det.y,
+        w: det.w,
+        h: det.h,
+        plants: crossings[c].plants,
+        areaPx: 0,
+        greenPx: 0,
+      });
+    }
 
     state.tracks = nextTracks;
     state.bboxesOld = bboxesNew;
   }
 
+  const separationPx = medianSeparationPx(state.sepAll);
+  state.scaleMPerPx =
+    separationPx > 0 ? distEntreSurcosCM / separationPx / 100 : geom.escalaPXaM;
+  state.totalM = state.maxOdoPx * state.scaleMPerPx;
+
   const finalMetrics = computeFinalMetrics(state.countTotal, state.totalM, distEntreSurcosCM);
   state.cantidadTotalXHect = finalMetrics.cantidadTotalXHect;
   state.densidadM2 = finalMetrics.densidadM2;
   state.densidadAcre = finalMetrics.densidadAcre;
+  state.superficieM2 = finalMetrics.superficieM2;
 
   return rendered;
 }

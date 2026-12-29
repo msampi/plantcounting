@@ -13,6 +13,7 @@ import { FormField } from '../components/FormField';
 import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 import type { CropKey, UnitKey, UserProfile } from '../types/app';
+import { parseFurrowSpacing, sanitizeFurrowSpacing } from '../utils/furrowSpacing';
 
 interface UserScreenProps {
   strings: AppStrings;
@@ -61,8 +62,7 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
     if (!profile.lote.trim()) nextErrors.lote = true;
     if (!profile.cultivo) nextErrors.cultivo = true;
     if (!profile.unidades) nextErrors.unidades = true;
-    const surcoVal = parseInt(profile.distEntreSurcosCM, 10);
-    if (!profile.distEntreSurcosCM.trim() || !Number.isFinite(surcoVal) || surcoVal <= 0) {
+    if (parseFurrowSpacing(profile.distEntreSurcosCM) === null) {
       nextErrors.distEntreSurcosCM = true;
     }
 
@@ -142,14 +142,14 @@ export function UserScreen({ strings, profile, onChangeProfile, onContinue }: Us
           label={strings.user.furrowHint}
           helper={strings.user.furrowHelper}
           value={profile.distEntreSurcosCM}
-          keyboardType="number-pad"
+          keyboardType="decimal-pad"
           error={!!errors.distEntreSurcosCM}
           focused={focusedField === 'surco'}
           autoCapitalize="none"
           onFocus={() => setFocusedField('surco')}
           onBlur={() => setFocusedField(null)}
           onChangeText={(t) => {
-            const numeric = t.replace(/[^0-9]/g, '');
+            const numeric = sanitizeFurrowSpacing(t);
             onChangeProfile({ ...profile, distEntreSurcosCM: numeric });
             if (errors.distEntreSurcosCM) {
               setErrors((prev) => ({ ...prev, distEntreSurcosCM: false }));

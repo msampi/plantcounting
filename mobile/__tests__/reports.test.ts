@@ -22,6 +22,7 @@ const metrics = {
   cantidadTotalXHect: 18867.9,
   densidadM2: 1.88,
   densidadAcre: 7635.4,
+  superficieM2: 48.419,
 };
 
 const gps = { lat: -34.603722, lon: -58.381592, available: true };
@@ -41,6 +42,7 @@ describe('legacy reports', () => {
     expect(txt).toContain('Unidad de cálculo: Hectáreas');
     expect(txt).toContain('Cantidad de Plantas total: 120');
     expect(txt).toContain('Cantidad de metros totales: 45.68 metros');
+    expect(txt).toContain('Superficie relevada: 48.4 m²');
     expect(txt).toContain('Cantidad de Plantas por Hectárea: 18868');
     expect(txt).toContain('Localización GPS (LAT, LONG): -34.603722, -58.381592');
 

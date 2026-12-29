@@ -10,7 +10,7 @@ interface FormFieldProps {
   value: string;
   error?: boolean;
   focused: boolean;
-  keyboardType?: 'default' | 'number-pad' | 'phone-pad' | 'email-address';
+  keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'phone-pad' | 'email-address';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   secureTextEntry?: boolean;
   onDark?: boolean;

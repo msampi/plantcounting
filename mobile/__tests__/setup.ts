@@ -74,7 +74,13 @@ jest.mock('react-native-blob-util', () => ({
         const entry = mockFsEntries.get(path);
         return entry && entry.type === 'file' ? entry.content : '';
       }),
+      ls: jest.fn(async (dir: string) =>
+        [...mockFsEntries.keys()]
+          .filter((path) => path.startsWith(`${dir}/`))
+          .map((path) => path.slice(dir.length + 1)),
+      ),
     },
+    open: { file: jest.fn(() => Promise.resolve()) },
     __entries: mockFsEntries,
   },
 }));
@@ -171,6 +177,7 @@ jest.mock('react-native-fast-opencv', () => ({
   OpenCV: {
     Mat: { create: jest.fn(), createFromVisionCameraFrameBuffer: jest.fn() },
     Size: { create: jest.fn() },
+    Rect: { create: jest.fn() },
     Point: { create: jest.fn() },
     Scalar: { create: jest.fn() },
     PointVectorOfVectors: { create: jest.fn() },

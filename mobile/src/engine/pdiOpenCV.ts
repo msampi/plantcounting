@@ -129,6 +129,7 @@ export function processRgbFrameWithOpenCV(
     );
 
     const rawBoxes: RawBox[] = [];
+    const rawAreas: number[] = [];
     const contoursOut: ContourPolyline[] = [];
     const maxDrawContours = mode === 'calibrate' ? 80 : 60;
     const nFinal = finalContours.length;
@@ -147,6 +148,7 @@ export function processRgbFrameWithOpenCV(
 
       if (mode === 'count') {
         rawBoxes.push([rect.x, rect.y, rect.width, rect.height]);
+        rawAreas.push(OpenCV.contourArea(c).value);
       }
 
       const cy = Math.trunc(rect.y + rect.height / 2);
@@ -180,6 +182,7 @@ export function processRgbFrameWithOpenCV(
       c.release();
     }
 
+    const plantsBefore = trackerState.plants.length;
     const boxes =
       mode === 'count'
         ? stepTripwireTracker(
@@ -190,6 +193,28 @@ export function processRgbFrameWithOpenCV(
             params.splitMergedPlants,
           )
         : [];
+
+    // Measure only the plants that crossed the line on this frame
+    for (let p = plantsBefore; p < trackerState.plants.length; p++) {
+      const plant = trackerState.plants[p];
+      for (let i = 0; i < rawBoxes.length; i++) {
+        const b = rawBoxes[i];
+        if (b[0] === plant.x && b[1] === plant.y && b[2] === plant.w && b[3] === plant.h) {
+          plant.areaPx = rawAreas[i];
+          break;
+        }
+      }
+      const roi = OpenCV.Rect.create(plant.x, plant.y, plant.w, plant.h);
+      const greenMask = OpenCV.Mat.create(plant.h, plant.w, DataTypes.CV_8UC1);
+      try {
+        OpenCV.crop(frameThr, greenMask, roi);
+        plant.greenPx = OpenCV.countNonZero(greenMask).value;
+      } finally {
+        roi.release();
+        greenMask.release();
+      }
+    }
+
     const maskBase64 = params.showMask ? frameUmb.toBase64() : undefined;
 
     return {
@@ -216,6 +241,7 @@ export function processRgbFrameWithOpenCV(
         cantidadTotalXHect: trackerState.cantidadTotalXHect,
         densidadM2: trackerState.densidadM2,
         densidadAcre: trackerState.densidadAcre,
+        superficieM2: trackerState.superficieM2,
       },
       fps,
       maskBase64,

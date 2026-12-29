@@ -9,7 +9,7 @@ import type { CountMetrics, GpsCoords, Language, UserProfile } from '../types/ap
 
 const { fs } = ReactNativeBlobUtil;
 
-async function ensureDir(dir: string): Promise<void> {
+export async function ensureDir(dir: string): Promise<void> {
   const exists = await fs.exists(dir);
   if (!exists) {
     await fs.mkdir(dir);
@@ -30,7 +30,7 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function getTodayStamp(): string {
+export function getTodayStamp(): string {
   const d = new Date();
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -92,6 +92,7 @@ export async function generateLegacyReports(
     `Distancia entre surcos: ${profile.distEntreSurcosCM} centímetros\n` +
     `Cantidad de Plantas total: ${metrics.countTotal}\n` +
     `Cantidad de metros totales: ${metrics.totalM.toFixed(2)} metros\n` +
+    `Superficie relevada: ${metrics.superficieM2.toFixed(1)} m²\n` +
     densityLine +
     `Fecha del conteo: ${new Date().toISOString().replace('T', ' ').slice(0, 19)}\n` +
     `E-mail de contacto: ${profile.mail}\n` +

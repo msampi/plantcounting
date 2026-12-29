@@ -29,6 +29,10 @@ export function readMockFile(path: string): string {
   return entry && entry.type === 'file' ? entry.content : '';
 }
 
+export function getOpenFileMock(): jest.Mock {
+  return ReactNativeBlobUtil.open.file as unknown as jest.Mock;
+}
+
 export function getShareMock(): jest.Mock {
   return Share.open as unknown as jest.Mock;
 }

@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { UserScreen } from '../src/screens/UserScreen';
 import { STRINGS } from '../src/i18n/strings';
 import { DEFAULT_PROFILE, type UserProfile } from '../src/types/app';
+import { parseFurrowSpacing, sanitizeFurrowSpacing } from '../src/utils/furrowSpacing';
 
 function renderUser(profile: UserProfile = DEFAULT_PROFILE) {
   const onChangeProfile = jest.fn();
@@ -67,6 +68,21 @@ describe('UserScreen', () => {
       ...DEFAULT_PROFILE,
       distEntreSurcosCM: '70',
     });
+  });
+
+  test('keeps decimals in the furrow spacing instead of turning 52,5 into 525', () => {
+    const { onChangeProfile } = renderUser();
+    const inputs = screen.UNSAFE_getAllByType(TextInput);
+
+    fireEvent.changeText(inputs[2], '52,5');
+    expect(onChangeProfile).toHaveBeenLastCalledWith({
+      ...DEFAULT_PROFILE,
+      distEntreSurcosCM: '52,5',
+    });
+    expect(parseFurrowSpacing('52,5')).toBe(52.5);
+    expect(parseFurrowSpacing('52.5')).toBe(52.5);
+    expect(parseFurrowSpacing('')).toBeNull();
+    expect(sanitizeFurrowSpacing('52,5,1')).toBe('52,51');
   });
 
   test('selects crop and units from the dropdowns', () => {

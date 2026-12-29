@@ -3,10 +3,19 @@ import { TextInput } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import App from '../App';
 import { DEMO_ACCOUNT } from '../src/services/auth';
+import { saveCountRecord } from '../src/services/counts';
 import { resetLastKnownLocation } from '../src/services/gps';
 import { saveProfile } from '../src/services/storage';
 import { DEFAULT_PROFILE } from '../src/types/app';
-import { getAsyncStorageMemory, getGeoState, readMockFile, todayStamp } from './helpers';
+import {
+  getAsyncStorageMemory,
+  getFsEntries,
+  getGeoState,
+  getOpenFileMock,
+  getShareMock,
+  readMockFile,
+  todayStamp,
+} from './helpers';
 
 async function renderApp() {
   const view = render(<App />);
@@ -183,8 +192,34 @@ describe('App flows', () => {
     expect(txt).toContain('Nombre del campo: LA ESPERANZA');
     expect(txt).toContain('Distancia entre surcos: 70 centímetros');
 
+    const dataPath = [...getFsEntries().keys()].find((p) => p.endsWith('-Datos.csv'));
+    expect(dataPath).toBeTruthy();
+    expect(readMockFile(dataPath as string)).toContain('campo;LA ESPERANZA');
+    fireEvent.press(screen.getByText('Datos'));
+    expect(getShareMock()).toHaveBeenLastCalledWith(
+      expect.objectContaining({ urls: [`file://${dataPath}`] }),
+    );
+
     fireEvent.press(screen.getByText('OK'));
     await waitFor(() => expect(screen.getByText('LA ESPERANZA')).toBeTruthy());
     expect(screen.getByText('Lote 12 · Maíz')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('LA ESPERANZA'));
+    await waitFor(() =>
+      expect(getOpenFileMock()).toHaveBeenLastCalledWith(dataPath, { mime: 'text/csv' }),
+    );
+  });
+
+  test('explains when a past count has no data file', async () => {
+    await saveCountRecord({
+      id: '1',
+      campo: 'EL OMBU',
+      lote: '3',
+      cultivo: 'soy',
+      fecha: '2026-12-20T10:00:00.000Z',
+    });
+    await loginDemo();
+    fireEvent.press(screen.getByText('EL OMBU'));
+    await waitFor(() => expect(screen.getByText('Sin archivo de datos')).toBeTruthy());
   });
 });

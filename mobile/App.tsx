@@ -18,6 +18,12 @@ import {
   registerAccount,
 } from './src/services/auth';
 import { loadCountHistory, saveCountRecord } from './src/services/counts';
+import {
+  findFieldData,
+  openFieldData,
+  saveFieldData,
+  shareFieldData,
+} from './src/services/fieldData';
 import { getCurrentLocation } from './src/services/gps';
 import {
   generateLegacyReports,
@@ -44,9 +50,11 @@ import {
   type DebugSettings,
   type GpsCoords,
   type Language,
+  type PlantLog,
   type ScreenName,
   type UserProfile,
 } from './src/types/app';
+import { parseFurrowSpacing } from './src/utils/furrowSpacing';
 
 type ActiveDialog =
   | { type: 'none' }
@@ -54,12 +62,12 @@ type ActiveDialog =
   | { type: 'gpsWarning' }
   | { type: 'confirmReport' }
   | { type: 'reportSuccess'; paths: GeneratedReportPaths }
+  | { type: 'noFieldData' }
   | { type: 'forgotPassword' }
   | { type: 'error'; message: string };
 
 function parseFurrowSpacingCm(raw: string | undefined): number {
-  const parsed = parseInt(raw ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 53;
+  return parseFurrowSpacing(raw) ?? 53;
 }
 
 function plotProfileForUser(user: AuthUser, previous?: UserProfile): UserProfile {
@@ -87,6 +95,7 @@ export default function App() {
   const [isCounting, setIsCounting] = useState(false);
   const [lastMetrics, setLastMetrics] = useState<CountMetrics>(EMPTY_METRICS);
   const [gps, setGps] = useState<GpsCoords>({ lat: 0, lon: 0, available: false });
+  const [fieldDataPath, setFieldDataPath] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ActiveDialog>({ type: 'none' });
 
   const strings = STRINGS[language];
@@ -214,7 +223,21 @@ export default function App() {
     }
   }, [gps, language, lastMetrics, profile, stopCameraSession]);
 
-  const persistFinishedCount = useCallback(async () => {
+  const handleOpenCount = useCallback(async (record: CountRecord) => {
+    let path: string | null = null;
+    try {
+      path = await findFieldData(record);
+    } catch {
+      path = null;
+    }
+    if (path) {
+      await openFieldData(path);
+    } else {
+      setDialog({ type: 'noFieldData' });
+    }
+  }, []);
+
+  const persistFinishedCount = useCallback(async (dataFile?: string) => {
     if (!profile.cultivo) {
       return;
     }
@@ -224,12 +247,13 @@ export default function App() {
       lote: profile.lote,
       cultivo: profile.cultivo,
       fecha: new Date().toISOString(),
+      dataFile,
     });
     setCounts(next);
   }, [profile.campo, profile.cultivo, profile.lote]);
 
   const handleToggleCount = useCallback(
-    async (latestFromOverlay: CountMetrics) => {
+    async (latestFromOverlay: CountMetrics, plantLog: PlantLog) => {
       if (!isCounting) {
         setDialog({ type: 'gpsLoading' });
         const loc = await getCurrentLocation();
@@ -240,16 +264,24 @@ export default function App() {
           setDialog({ type: 'gpsWarning' });
         }
         setLastMetrics({ ...EMPTY_METRICS });
+        setFieldDataPath(null);
         setIsCounting(true);
       } else {
         setLastMetrics(latestFromOverlay);
         setIsCounting(false);
         setIsCameraPlaying(false);
-        await persistFinishedCount();
+        let dataPath: string | null = null;
+        try {
+          dataPath = await saveFieldData(profile, latestFromOverlay, plantLog, gps, calibration);
+        } catch {
+          // Validation data is secondary: failing to write it must not block the report
+        }
+        setFieldDataPath(dataPath);
+        await persistFinishedCount(dataPath?.split('/').pop());
         setDialog({ type: 'confirmReport' });
       }
     },
-    [isCounting, persistFinishedCount],
+    [calibration, gps, isCounting, persistFinishedCount, profile],
   );
 
   const handleConfirmGenerateReport = useCallback(() => {
@@ -347,6 +379,7 @@ export default function App() {
                   language={language}
                   counts={counts}
                   onNewCount={handleNewCount}
+                  onOpenCount={handleOpenCount}
                 />
               )}
 
@@ -431,6 +464,16 @@ export default function App() {
           actions={
             dialog.type === 'reportSuccess'
               ? [
+                  ...(fieldDataPath
+                    ? [
+                        {
+                          label: strings.dialogs.fieldData,
+                          onPress: () => {
+                            shareFieldData(fieldDataPath);
+                          },
+                        },
+                      ]
+                    : []),
                   {
                     label: strings.dialogs.share,
                     onPress: async () => {
@@ -447,6 +490,13 @@ export default function App() {
                 ]
               : []
           }
+        />
+
+        <LegacyDialog
+          visible={dialog.type === 'noFieldData'}
+          title={strings.home.noDataTitle}
+          message={strings.home.noDataBody}
+          actions={[{ label: strings.dialogs.ok, onPress: () => setDialog({ type: 'none' }) }]}
         />
 
         <LegacyDialog

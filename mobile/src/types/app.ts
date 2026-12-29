@@ -34,6 +34,8 @@ export interface CountRecord {
   lote: string;
   cultivo: CropKey;
   fecha: string;
+  /** File name only: on iOS the app's folder path changes with every update */
+  dataFile?: string;
 }
 
 export interface CalibrationValues {
@@ -72,6 +74,40 @@ export interface CountMetrics {
   cantidadTotalXHect: number;
   densidadM2: number;
   densidadAcre: number;
+  /** Surveyed area: walked meters x visible furrows x furrow spacing */
+  superficieM2: number;
+}
+
+/** One counted plant, captured when it crosses the counting line (field-validation data only) */
+export interface PlantRecord {
+  furrow: 'left' | 'right';
+  /** Position along the furrow, in px from the start of the count */
+  posPx: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Plants this blob was counted as (above 1 only when splitMergedPlants is enabled) */
+  plants: number;
+  /** Area of the detected contour (px²), slightly inflated by the morphology steps */
+  areaPx: number;
+  /** Green pixels of the original mask inside the bounding box, before morphology */
+  greenPx: number;
+}
+
+export interface PlantLog {
+  /** Part of the walked distance estimated from speed because no plant was trackable */
+  estimatedPx: number;
+  /** Scale used for every measurement of the count */
+  cmPerPx: number;
+  /** Scale the hand-placed bars would have given, for comparison */
+  barsCmPerPx: number;
+  /** Measured furrow separation (px); 0 when there was not enough data */
+  separationPx: number;
+  /** Same in the upper and lower half of the image: they differ when the phone is tilted */
+  separationTopPx: number;
+  separationBottomPx: number;
+  plants: PlantRecord[];
 }
 
 export interface FrameOverlayState {
@@ -98,6 +134,8 @@ export interface FrameOverlayState {
   debugFrameInfo?: string;
   /** Optional base64 mask preview when debug toggle is active */
   maskBase64?: string;
+  /** Serialized `PlantLog`, present only on frames where the log changed */
+  plantLogJson?: string;
 }
 
 export interface DebugSettings {
@@ -154,4 +192,15 @@ export const EMPTY_METRICS: CountMetrics = {
   cantidadTotalXHect: 0,
   densidadM2: 0,
   densidadAcre: 0,
+  superficieM2: 0,
+};
+
+export const EMPTY_PLANT_LOG: PlantLog = {
+  estimatedPx: 0,
+  cmPerPx: 0,
+  barsCmPerPx: 0,
+  separationPx: 0,
+  separationTopPx: 0,
+  separationBottomPx: 0,
+  plants: [],
 };

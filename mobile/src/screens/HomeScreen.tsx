@@ -10,6 +10,7 @@ interface HomeScreenProps {
   language: Language;
   counts: CountRecord[];
   onNewCount: () => void;
+  onOpenCount: (record: CountRecord) => void;
 }
 
 function formatCountDate(iso: string, language: Language): string {
@@ -20,7 +21,21 @@ function formatCountDate(iso: string, language: Language): string {
   return date.toLocaleDateString(language === 'es' ? 'es-AR' : 'en-US');
 }
 
-export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreenProps) {
+function formatCountTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+export function HomeScreen({
+  strings,
+  language,
+  counts,
+  onNewCount,
+  onOpenCount,
+}: HomeScreenProps) {
   return (
     <View style={styles.root}>
       <CustomText style={styles.heading}>{strings.home.title}</CustomText>
@@ -36,7 +51,12 @@ export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreen
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityHint={strings.home.openData}
+            style={styles.card}
+            onPress={() => onOpenCount(item)}
+          >
             <View style={styles.cardMain}>
               <CustomText style={styles.fieldName} numberOfLines={1}>
                 {item.campo}
@@ -45,8 +65,11 @@ export function HomeScreen({ strings, language, counts, onNewCount }: HomeScreen
                 {strings.home.lotLabel(item.lote)} · {strings.user.crops[item.cultivo]}
               </CustomText>
             </View>
-            <CustomText style={styles.date}>{formatCountDate(item.fecha, language)}</CustomText>
-          </View>
+            <View style={styles.when}>
+              <CustomText style={styles.date}>{formatCountDate(item.fecha, language)}</CustomText>
+              <CustomText style={styles.time}>{formatCountTime(item.fecha)}</CustomText>
+            </View>
+          </TouchableOpacity>
         )}
       />
       <View style={styles.footer}>
@@ -130,10 +153,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
   },
+  when: {
+    alignItems: 'flex-end',
+  },
   date: {
     fontSize: 13,
     fontWeight: '600',
     color: COLORS.greenInk,
+  },
+  time: {
+    marginTop: 4,
+    fontSize: 13,
+    color: COLORS.textSecondary,
   },
   footer: {
     paddingTop: 12,

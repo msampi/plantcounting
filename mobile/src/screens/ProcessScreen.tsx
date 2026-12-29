@@ -22,6 +22,7 @@ import { CustomText } from '../components/CustomText';
 import {
   computeCalibrationGeometry,
   createTrackerState,
+  medianSeparationPx,
   PDI_LEGACY_CONSTANTS,
   type TrackerState,
 } from '../engine/pdiMath';
@@ -30,16 +31,29 @@ import type { AppStrings } from '../i18n/strings';
 import { COLORS } from '../theme/colors';
 import {
   EMPTY_METRICS,
+  EMPTY_PLANT_LOG,
   type CalibrationValues,
   type CountMetrics,
   type DebugSettings,
   type FrameOverlayState,
   type GpsCoords,
+  type PlantLog,
 } from '../types/app';
 
 declare const global: {
-  __pcTracker?: TrackerState & { _token: number };
+  __pcTracker?: TrackerState & { _token: number; _logKey: string };
 };
+
+function parsePlantLog(json: string | null): PlantLog {
+  if (!json) {
+    return EMPTY_PLANT_LOG;
+  }
+  try {
+    return JSON.parse(json) as PlantLog;
+  } catch {
+    return EMPTY_PLANT_LOG;
+  }
+}
 
 const PROC_WIDTH = PDI_LEGACY_CONSTANTS.PROCESS_WIDTH;
 const PROC_HEIGHT = PDI_LEGACY_CONSTANTS.PROCESS_HEIGHT;
@@ -56,7 +70,7 @@ interface ProcessScreenProps {
   onChangeCalibration: (next: CalibrationValues) => void;
   onChangeDebugSettings: (next: DebugSettings) => void;
   onToggleCamera: () => void;
-  onToggleCount: (latestMetrics: CountMetrics) => void;
+  onToggleCount: (latestMetrics: CountMetrics, plantLog: PlantLog) => void;
   onMetricsUpdate: (metrics: CountMetrics) => void;
 }
 
@@ -122,6 +136,7 @@ export function ProcessScreen({
     makeIdleOverlay(calibration, distEntreSurcosCM),
   );
   const latestMetricsRef = useRef<CountMetrics>(overlay.metrics);
+  const latestPlantLogRef = useRef<string | null>(null);
 
   // Worklet-readable shared values so slider drags never tear down the camera session
   const modeSV = useSharedValue<'calibrate' | 'count'>(isCounting ? 'count' : 'calibrate');
@@ -145,11 +160,13 @@ export function ProcessScreen({
   const lastUiPushTsSV = useSharedValue<number>(0);
 
   useEffect(() => {
-    modeSV.value = isCounting ? 'count' : 'calibrate';
+    // Reset before switching mode so no frame is counted on the previous tracker
     if (isCounting) {
       resetTokenSV.value = resetTokenSV.value + 1;
       latestMetricsRef.current = { ...EMPTY_METRICS };
+      latestPlantLogRef.current = null;
     }
+    modeSV.value = isCounting ? 'count' : 'calibrate';
   }, [isCounting, modeSV, resetTokenSV]);
 
   useEffect(() => {
@@ -193,7 +210,12 @@ export function ProcessScreen({
         densidadM2: typeof m?.densidadM2 === 'number' && Number.isFinite(m.densidadM2) ? m.densidadM2 : 0,
         densidadAcre:
           typeof m?.densidadAcre === 'number' && Number.isFinite(m.densidadAcre) ? m.densidadAcre : 0,
+        superficieM2:
+          typeof m?.superficieM2 === 'number' && Number.isFinite(m.superficieM2) ? m.superficieM2 : 0,
       };
+      if (typeof next?.plantLogJson === 'string') {
+        latestPlantLogRef.current = next.plantLogJson;
+      }
       const safeOverlay: FrameOverlayState = { ...next, metrics: safeMetrics };
       latestMetricsRef.current = safeMetrics;
       setOverlay(safeOverlay);
@@ -245,7 +267,19 @@ export function ProcessScreen({
           cantidadTotalXHect: fresh.cantidadTotalXHect,
           densidadM2: fresh.densidadM2,
           densidadAcre: fresh.densidadAcre,
+          superficieM2: fresh.superficieM2,
+          odoPx: fresh.odoPx,
+          maxOdoPx: fresh.maxOdoPx,
+          speedPx: fresh.speedPx,
+          blindFrames: fresh.blindFrames,
+          estimatedPx: fresh.estimatedPx,
+          sepAll: fresh.sepAll,
+          sepTop: fresh.sepTop,
+          sepBottom: fresh.sepBottom,
+          scaleMPerPx: fresh.scaleMPerPx,
+          plants: fresh.plants,
           _token: token,
+          _logKey: '',
         };
       }
 
@@ -275,6 +309,21 @@ export function ProcessScreen({
       // Throttle JS overlay updates to ~18fps while OpenCV tracks every single frame
       if (now - lastUiPushTsSV.value >= 55) {
         lastUiPushTsSV.value = now;
+        // The whole log travels as one string, and only when it changed since the last push
+        const tracker = global.__pcTracker;
+        const logKey = `${tracker.plants.length}/${tracker.estimatedPx}/${tracker.scaleMPerPx}`;
+        if (result.mode === 'count' && tracker._logKey !== logKey) {
+          tracker._logKey = logKey;
+          result.plantLogJson = JSON.stringify({
+            estimatedPx: tracker.estimatedPx,
+            cmPerPx: tracker.scaleMPerPx * 100,
+            barsCmPerPx: surcoCmSV.value / result.distEntreSurcosPX,
+            separationPx: medianSeparationPx(tracker.sepAll),
+            separationTopPx: medianSeparationPx(tracker.sepTop),
+            separationBottomPx: medianSeparationPx(tracker.sepBottom),
+            plants: tracker.plants,
+          });
+        }
         pushOverlayToJS(result);
       }
     },
@@ -328,7 +377,7 @@ export function ProcessScreen({
   }, [isCameraPlaying, hasPermission, requestPermission, onToggleCamera]);
 
   const handleToggleCountPress = useCallback(() => {
-    onToggleCount(latestMetricsRef.current);
+    onToggleCount(latestMetricsRef.current, parsePlantLog(latestPlantLogRef.current));
   }, [onToggleCount]);
 
   return (

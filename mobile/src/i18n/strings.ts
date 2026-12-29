@@ -43,6 +43,9 @@ export interface AppStrings {
     emptyBody: string;
     newCount: string;
     lotLabel: (lote: string) => string;
+    openData: string;
+    noDataTitle: string;
+    noDataBody: string;
   };
   process: {
     setDistance: string;
@@ -116,6 +119,7 @@ export interface AppStrings {
     reportDoneTitle: string;
     reportDoneBody: string;
     share: string;
+    fieldData: string;
     ok: string;
   };
 }
@@ -165,6 +169,9 @@ export const STRINGS: Record<Language, AppStrings> = {
       emptyBody: 'Cuando termines un conteo, va a aparecer acá.',
       newCount: 'Nuevo Conteo',
       lotLabel: (lote) => `Lote ${lote}`,
+      openData: 'Abrir datos del conteo',
+      noDataTitle: 'Sin archivo de datos',
+      noDataBody: 'Este conteo no tiene un archivo de datos guardado.',
     },
     process: {
       setDistance: 'Ajustar Distancia',
@@ -250,6 +257,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       reportDoneTitle: 'Informe generado',
       reportDoneBody: 'Se guardaron los datos procesados (.txt y .kml).',
       share: 'Compartir',
+      fieldData: 'Datos',
       ok: 'OK',
     },
   },
@@ -296,6 +304,9 @@ export const STRINGS: Record<Language, AppStrings> = {
       emptyBody: 'When you finish a count, it will show up here.',
       newCount: 'New Count',
       lotLabel: (lote) => `Lot ${lote}`,
+      openData: 'Open count data',
+      noDataTitle: 'No data file',
+      noDataBody: 'This count has no saved data file.',
     },
     process: {
       setDistance: 'Set Distance',
@@ -381,6 +392,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       reportDoneTitle: 'Report generated',
       reportDoneBody: 'The processed data was saved (.txt and .kml).',
       share: 'Share',
+      fieldData: 'Data',
       ok: 'OK',
     },
   },
