@@ -44,6 +44,8 @@ describe('legacy reports', () => {
     expect(txt).toContain('Cantidad de metros totales: 45.68 metros');
     expect(txt).toContain('Superficie relevada: 48.4 m²');
     expect(txt).toContain('Cantidad de Plantas por Hectárea: 18868');
+    expect(txt).not.toContain('Espaciamiento');
+    expect(txt).not.toContain('CV');
     expect(txt).toContain('Localización GPS (LAT, LONG): -34.603722, -58.381592');
 
     const kml = readMockFile(paths.kmlPath);

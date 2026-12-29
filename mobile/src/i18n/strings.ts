@@ -106,6 +106,8 @@ export interface AppStrings {
     makeReportTitle: string;
     makeReportBody: (unitText: string, totalM: number, countTotal: number) => string;
     countedLead: (unitText: string) => string;
+    experimentalSpacing: (averageCm: string, cvPercent: string) => string;
+    experimentalSpacingMissing: string;
     statPerHa: string;
     statPerM2: string;
     statPerAcre: string;
@@ -244,6 +246,10 @@ export const STRINGS: Record<Language, AppStrings> = {
         `Cantidad de metros recorridos: ${totalM.toFixed(2)}\n` +
         `Cantidad de plantas totales: ${countTotal}`,
       countedLead: (unitText) => `Se computaron ${unitText}.`,
+      experimentalSpacing: (averageCm, cvPercent) =>
+        `Experimental, todavía sin validar en el campo:\nEspaciamiento promedio: ${averageCm} cm\nCV: ${cvPercent}`,
+      experimentalSpacingMissing:
+        'Experimental: no hay plantas suficientes para calcular el espaciamiento.',
       statPerHa: 'plantas / ha',
       statPerM2: 'plantas / m²',
       statPerAcre: 'plantas / acre',
@@ -379,6 +385,10 @@ export const STRINGS: Record<Language, AppStrings> = {
         `Number of meters traveled: ${totalM.toFixed(2)}\n` +
         `Number of total plants: ${countTotal}`,
       countedLead: (unitText) => `Computed ${unitText}.`,
+      experimentalSpacing: (averageCm, cvPercent) =>
+        `Experimental, not yet checked in the field:\nAverage spacing: ${averageCm} cm\nCV: ${cvPercent}`,
+      experimentalSpacingMissing:
+        'Experimental: not enough plants to calculate spacing.',
       statPerHa: 'plants / ha',
       statPerM2: 'plants / m²',
       statPerAcre: 'plants / acre',

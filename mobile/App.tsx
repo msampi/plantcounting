@@ -55,6 +55,7 @@ import {
   type UserProfile,
 } from './src/types/app';
 import { parseFurrowSpacing } from './src/utils/furrowSpacing';
+import { computeSpacingStats, type CountSpacing } from './src/utils/spacing';
 
 type ActiveDialog =
   | { type: 'none' }
@@ -94,6 +95,7 @@ export default function App() {
   const [isCameraPlaying, setIsCameraPlaying] = useState(false);
   const [isCounting, setIsCounting] = useState(false);
   const [lastMetrics, setLastMetrics] = useState<CountMetrics>(EMPTY_METRICS);
+  const [lastSpacing, setLastSpacing] = useState<CountSpacing | null>(null);
   const [gps, setGps] = useState<GpsCoords>({ lat: 0, lon: 0, available: false });
   const [fieldDataPath, setFieldDataPath] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ActiveDialog>({ type: 'none' });
@@ -264,10 +266,12 @@ export default function App() {
           setDialog({ type: 'gpsWarning' });
         }
         setLastMetrics({ ...EMPTY_METRICS });
+        setLastSpacing(null);
         setFieldDataPath(null);
         setIsCounting(true);
       } else {
         setLastMetrics(latestFromOverlay);
+        setLastSpacing(computeSpacingStats(plantLog.plants, plantLog.cmPerPx));
         setIsCounting(false);
         setIsCameraPlaying(false);
         let dataPath: string | null = null;
@@ -316,6 +320,25 @@ export default function App() {
       : profile.unidades === 'sqMeters'
         ? strings.dialogs.unitPerM2(lastMetrics.densidadM2)
         : strings.dialogs.unitPerHa(lastMetrics.cantidadTotalXHect);
+
+  const spacingNote = (() => {
+    const stats = lastSpacing?.all;
+    if (!stats || stats.averageCm === null) {
+      return strings.dialogs.experimentalSpacingMissing;
+    }
+    const average = stats.averageCm.toLocaleString(language === 'es' ? 'es-AR' : 'en-US', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    const cv =
+      stats.cvPercent === null
+        ? '—'
+        : `${stats.cvPercent.toLocaleString(language === 'es' ? 'es-AR' : 'en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+          })} %`;
+    return strings.dialogs.experimentalSpacing(average, cv);
+  })();
 
   return (
     <SafeAreaProvider>
@@ -431,7 +454,11 @@ export default function App() {
         <LegacyDialog
           visible={dialog.type === 'confirmReport'}
           title={strings.dialogs.makeReportTitle}
-          message={dialog.type === 'confirmReport' ? strings.dialogs.countedLead(unitSummaryText) : ''}
+          message={
+            dialog.type === 'confirmReport'
+              ? `${strings.dialogs.countedLead(unitSummaryText)}\n\n${spacingNote}`
+              : ''
+          }
           stats={
             dialog.type === 'confirmReport'
               ? [

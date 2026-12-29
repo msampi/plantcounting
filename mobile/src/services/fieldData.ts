@@ -15,6 +15,7 @@ import type {
   PlantRecord,
   UserProfile,
 } from '../types/app';
+import { computeSpacingStats, type SpacingStats } from '../utils/spacing';
 import { ensureDir, getTodayStamp } from './reports';
 
 const { fs } = ReactNativeBlobUtil;
@@ -48,6 +49,17 @@ function text(value: string): string {
   return value.replace(/[;\r\n]/g, ' ');
 }
 
+function optionalNum(value: number | null, decimals: number): string {
+  return value === null ? '' : num(value, decimals);
+}
+
+function spacingLines(prefix: string, stats: SpacingStats): string[] {
+  return [
+    `espaciamiento_${prefix}_cm;${optionalNum(stats.averageCm, 1)}`,
+    `cv_${prefix}_pct;${optionalNum(stats.cvPercent, 1)}`,
+  ];
+}
+
 function furrowRows(log: PlantLog, furrow: PlantRecord['furrow']): string[] {
   const label = furrow === 'left' ? 'izquierdo' : 'derecho';
   const cm = log.cmPerPx;
@@ -75,6 +87,7 @@ export function buildFieldDataCsv(
   gps: GpsCoords,
   calibration: CalibrationValues,
 ): string {
+  const spacing = computeSpacingStats(log.plants, log.cmPerPx);
   const lines = [
     `campo;${text(profile.campo)}`,
     `lote;${text(profile.lote)}`,
@@ -87,6 +100,9 @@ export function buildFieldDataCsv(
     `metros_estimados;${num((log.estimatedPx * log.cmPerPx) / 100, 2)}`,
     `superficie_m2;${num(metrics.superficieM2, 2)}`,
     `plantas_por_ha;${Math.round(metrics.cantidadTotalXHect)}`,
+    ...spacingLines('promedio', spacing.all),
+    ...spacingLines('izquierdo', spacing.left),
+    ...spacingLines('derecho', spacing.right),
     `ajuste_distancia;${calibration.distanceSlider}`,
     `ajuste_area_lectura;${calibration.readingAreaSlider}`,
     `ajuste_tamano_planta;${num(calibration.sizeSlider, 2)}`,

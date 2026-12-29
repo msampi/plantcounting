@@ -69,6 +69,11 @@ describe('field validation data', () => {
     expect(csv).toContain('distancia_entre_surcos_cm;52,5\n');
     expect(csv).toContain('metros;10,46\n');
     expect(csv).toContain('metros_estimados;0,50\n');
+    expect(csv).toContain('espaciamiento_promedio_cm;18,2\n');
+    expect(csv).toContain('cv_promedio_pct;\n');
+    expect(csv).toContain('espaciamiento_izquierdo_cm;18,2\n');
+    expect(csv).toContain('cv_izquierdo_pct;\n');
+    expect(csv).toContain('espaciamiento_derecho_cm;\n');
     expect(csv).toContain('escala_origen;surcos\n');
     expect(csv).toContain('separacion_abajo_px;110,0\n');
     expect(csv.trimEnd().split('\n').slice(-3)).toEqual([

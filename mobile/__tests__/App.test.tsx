@@ -57,6 +57,9 @@ async function completeCount() {
 
   fireEvent.press(screen.getByText('Finalizar Conteo'));
   await waitFor(() => expect(screen.getByText('Generar el informe')).toBeTruthy());
+  expect(
+    screen.getByText(/Experimental: no hay plantas suficientes para calcular el espaciamiento/),
+  ).toBeTruthy();
 }
 
 describe('App flows', () => {
